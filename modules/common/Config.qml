@@ -481,6 +481,21 @@ Singleton {
                         property string sizeMode: "1x3" 
                     }
 
+                    property JsonObject lyrics: JsonObject {
+                        property bool enable: false
+                        property string placementStrategy: "free"
+                        property real x: 400
+                        property real y: 300
+                        property real z: 0
+                        property real width: 520
+                        property real height: 320
+                        property string fontFamily: "YS Display"
+                        property real fontScale: 1.0
+                        property string alignment: "center" // "left", "center", "right"
+                        property string color: "" // "" = automatic, otherwise an Appearance color name or hex
+                        property bool shadow: true
+                    }
+
                     property JsonObject customText: JsonObject {
                         property bool enable: false
                         property string placementStrategy: "free"

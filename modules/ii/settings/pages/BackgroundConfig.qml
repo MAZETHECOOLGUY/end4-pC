@@ -1423,6 +1423,12 @@ ContentPage {
                             enabled: Config.options.background.widgets.media.enable
                         },
                         {
+                            icon: "lyrics",
+                            key: "lyrics",
+                            name: Translation.tr("Lyrics"),
+                            enabled: Config.options.background.widgets.lyrics.enable
+                        },
+                        {
                             icon: "memory",
                             key: "resources",
                             name: Translation.tr("Resources"),
@@ -1505,6 +1511,8 @@ ContentPage {
                                             Config.options.background.widgets.images.enable = checked
                                         else if (modelData.icon === "music_note")
                                             Config.options.background.widgets.media.enable = checked
+                                        else if (modelData.icon === "lyrics")
+                                            Config.options.background.widgets.lyrics.enable = checked
                                         else if (modelData.icon === "memory")
                                             Config.options.background.widgets.resources.enable = checked
                                         else if (modelData.icon === "calendar_month")
