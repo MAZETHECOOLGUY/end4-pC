@@ -74,9 +74,9 @@ Singleton {
                 }
             }
 
-            property JsonObject booru: JsonObject {
+            property JsonObject explore: JsonObject {
                 property bool allowNsfw: false
-                property string provider: "yandere"
+                property string provider: "memes"
             }
 
             property JsonObject idle: JsonObject {

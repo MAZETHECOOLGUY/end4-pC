@@ -932,13 +932,11 @@ Singleton {
                 property JsonObject ai: JsonObject {
                     property bool textFadeIn: false
                 }
-                property JsonObject booru: JsonObject {
+                property JsonObject explore: JsonObject {
+                    property bool enable: true
                     property bool allowNsfw: false
-                    property string defaultProvider: "yandere"
+                    property string defaultProvider: "memes"
                     property int limit: 20
-                    property JsonObject zerochan: JsonObject {
-                        property string username: "[unset]"
-                    }
                 }
                 property JsonObject cornerOpen: JsonObject {
                     property bool enable: true

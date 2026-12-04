@@ -190,7 +190,7 @@ QtObject {
         "desktop:Lyrics font family": { type: "text", get: () => Config.options.background.widgets.lyrics.fontFamily, set: v => { Config.options.background.widgets.lyrics.fontFamily = v; } },
         "desktop:Lyrics alignment": { type: "select", get: () => Config.options.background.widgets.lyrics.alignment, set: v => { Config.options.background.widgets.lyrics.alignment = v; }, options: [{ displayName: Translation.tr("Left"), icon: "format_align_left", value: "left" }, { displayName: Translation.tr("Center"), icon: "format_align_center", value: "center" }, { displayName: Translation.tr("Right"), icon: "format_align_right", value: "right" }] },
         "interface:AI policy": { type: "select", get: () => Config.options.policies.ai, set: v => { Config.options.policies.ai = v; }, options: [{ displayName: Translation.tr("No"), icon: "close", value: 0 }, { displayName: Translation.tr("Yes"), icon: "check", value: 1 }, { displayName: Translation.tr("Local"), icon: "sync_saved_locally", value: 2 }] },
-        "interface:Weeb policy": { type: "select", get: () => Config.options.policies.weeb, set: v => { Config.options.policies.weeb = v; }, options: [{ displayName: Translation.tr("No"), icon: "close", value: 0 }, { displayName: Translation.tr("Yes"), icon: "check", value: 1 }, { displayName: Translation.tr("Closet"), icon: "ev_shadow", value: 2 }] },
+        "interface:Memes & Pics": { type: "switch", get: () => Config.options.sidebar.explore.enable, set: v => { Config.options.sidebar.explore.enable = v; } },
         "interface:Overview order horizontal": { type: "select", get: () => Config.options.overview.orderRightLeft, set: v => { Config.options.overview.orderRightLeft = v; }, options: [{ displayName: Translation.tr("Left to right"), icon: "arrow_forward", value: 0 }, { displayName: Translation.tr("Right to left"), icon: "arrow_back", value: 1 }] },
         "interface:Overview order vertical": { type: "select", get: () => Config.options.overview.orderBottomUp, set: v => { Config.options.overview.orderBottomUp = v; }, options: [{ displayName: Translation.tr("Top-down"), icon: "arrow_downward", value: 0 }, { displayName: Translation.tr("Bottom-up"), icon: "arrow_upward", value: 1 }] },
         "interface:Hot corner bottom-left": { type: "select", get: () => Config.options.sidebar.cornerOpen.bottomLeftAction, set: v => { Config.options.sidebar.cornerOpen.bottomLeftAction = v; }, get options() { return GlobalStates.hotCornerOptions; } },
@@ -363,7 +363,7 @@ QtObject {
                 { type: "toggle", key: "interface:Enable Translator", title: Translation.tr("Translator"), icon: "translate" },
                 { type: "toggle", key: "interface:Enable Football", title: Translation.tr("Football"), icon: "sports_soccer", kw: "soccer parlay fixtures corners goals stats", action: { icon: "settings", tip: Translation.tr("Football sounds and alerts settings"), group: Translation.tr("General"), section: Translation.tr("Sounds") } },
                 { type: "select", key: "interface:AI policy", title: Translation.tr("AI"), icon: "smart_toy" },
-                { type: "select", key: "interface:Weeb policy", title: Translation.tr("Weeb"), icon: "playing_cards" }
+                { type: "toggle", key: "interface:Memes & Pics", title: Translation.tr("Memes & Pics"), icon: "photo_library" }
             ]
         },
         {
