@@ -47,10 +47,14 @@ generate_thumbnail() {
     local src="$1"
     local abs_path
     abs_path="$(realpath "$src")"
-    # Skip files with multiple frames (GIFs, videos, etc.)
+    # Skip animated GIFs; extract first frame for videos with ffmpeg
+    local is_vid=0
     case "${abs_path,,}" in
-        *.gif|*.mp4|*.webm|*.mkv|*.avi|*.mov)
+        *.gif)
             return
+            ;;
+        *.mp4|*.webm|*.mkv|*.avi|*.mov)
+            is_vid=1
             ;;
     esac
     local encoded_path
@@ -64,7 +68,15 @@ generate_thumbnail() {
     if [ -f "$out" ]; then
         return
     fi
-    magick "$abs_path" -resize "${THUMBNAIL_SIZE}x${THUMBNAIL_SIZE}" "$out"
+    if [ "$is_vid" -eq 1 ]; then
+        ffmpeg -nostdin -hide_banner -loglevel error -y -ss 1 -i "$abs_path" -vframes 1 \
+            -vf "scale='min(${THUMBNAIL_SIZE},iw)':'min(${THUMBNAIL_SIZE},ih)':force_original_aspect_ratio=decrease" "$out" \
+            || ffmpeg -nostdin -hide_banner -loglevel error -y -i "$abs_path" -vframes 1 \
+            -vf "scale='min(${THUMBNAIL_SIZE},iw)':'min(${THUMBNAIL_SIZE},ih)':force_original_aspect_ratio=decrease" "$out" \
+            || true
+    else
+        magick "$abs_path" -resize "${THUMBNAIL_SIZE}x${THUMBNAIL_SIZE}" "$out"
+    fi
 }
 
 # Parse arguments

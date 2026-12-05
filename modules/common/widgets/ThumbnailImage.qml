@@ -33,11 +33,15 @@ StyledImage {
         animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
     }
 
-    onSourceSizeChanged: {
-        if (!root.generateThumbnail) return;
+    function ensureThumbnail() {
+        if (!root.generateThumbnail || root.sourcePath.length === 0 || root.sourceSize.width <= 0) return;
         thumbnailGeneration.running = false;
         thumbnailGeneration.running = true;
     }
+
+    onSourceSizeChanged: ensureThumbnail()
+    onSourcePathChanged: ensureThumbnail()
+    Component.onCompleted: ensureThumbnail()
     Process {
         id: thumbnailGeneration
         command: {
@@ -49,11 +53,25 @@ StyledImage {
             return ["bash", "-c", `
                 thumb="$1"; src="$2"; max="$3"
                 [ -f "$thumb" ] && exit 0
+                mkdir -p "$(dirname "$thumb")"
                 tmp="$thumb.$$.tmp.png"
                 trap 'kill "$pid" 2>/dev/null; rm -f "$tmp"' EXIT
-                magick "$src" -resize "$max"x"$max" "$tmp" & pid=$!
-                wait "$pid" && mv "$tmp" "$thumb" && exit 1
-                exit 2
+                case "\${src,,}" in
+                    *.mp4|*.webm|*.mkv|*.avi|*.mov)
+                        ffmpeg -nostdin -hide_banner -loglevel error -y -ss 1 -i "$src" -vframes 1 \
+                            -vf "scale='min($max,iw)':'min($max,ih)':force_original_aspect_ratio=decrease" "$tmp" & pid=$!
+                        wait "$pid" && [ -s "$tmp" ] && mv "$tmp" "$thumb" && exit 1
+                        ffmpeg -nostdin -hide_banner -loglevel error -y -i "$src" -vframes 1 \
+                            -vf "scale='min($max,iw)':'min($max,ih)':force_original_aspect_ratio=decrease" "$tmp" & pid=$!
+                        wait "$pid" && [ -s "$tmp" ] && mv "$tmp" "$thumb" && exit 1
+                        exit 2
+                        ;;
+                    *)
+                        magick "$src" -resize "$max"x"$max" "$tmp" & pid=$!
+                        wait "$pid" && mv "$tmp" "$thumb" && exit 1
+                        exit 2
+                        ;;
+                esac
             `, "_", thumbPath, root.sourcePath, `${maxSize}`]
         }
         onExited: (exitCode, exitStatus) => {

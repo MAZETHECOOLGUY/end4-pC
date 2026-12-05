@@ -539,7 +539,12 @@ Item {
                             root.wallpaperSelected(delegateCell.modelData.filePath);
                         } else {
                             if (!delegateCell.modelData.fileIsDir && Config.options.background.enableWallpaperPreview) {
-                                Wallpapers.startPreview(delegateCell.modelData.filePath);
+                                if (wallpaperItem.isVideo) {
+                                    if (wallpaperItem.previewThumbnailPath.length > 0)
+                                        Wallpapers.startPreview(wallpaperItem.previewThumbnailPath);
+                                } else {
+                                    Wallpapers.startPreview(delegateCell.modelData.filePath);
+                                }
                             }
                         }
                     }

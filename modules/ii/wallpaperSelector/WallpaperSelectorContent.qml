@@ -24,17 +24,27 @@ MouseArea {
     property Item activeFilterField: null
 
     property var quickDirs: [
-        { icon: "home",       name: "Home   ",       path: `${Directories.home}`,                alwaysVisible: Config.options.wallpaperSelector.showHomePath },
-        { icon: "wallpaper",  name: "Wallpapers   ", path: `${Directories.pictures}/Wallpapers`, alwaysVisible: true },
-        { icon: "imagesmode", name: "Homework   ",   path: `${Directories.pictures}/homework`,   alwaysVisible: Config.options.policies.weeb },
-        { icon: "casino",     name: "Random   ",     path: `${Directories.pictures}/Random`,     alwaysVisible: true },
+        { icon: "home",       name: "Home   ",       path: `${Directories.home}`,                alwaysVisible: Config.options.wallpaperSelector.showHomePath, liveOnly: false },
+        { icon: "wallpaper",  name: "Wallpapers   ", path: `${Directories.pictures}/Wallpapers`, alwaysVisible: true, liveOnly: false },
+        {
+            icon: "movie",
+            name: "Live   ",
+            path: Config.options.wallpaperSelector.liveWallpapersPath?.trim().length > 0
+                ? Config.options.wallpaperSelector.liveWallpapersPath.trim()
+                : `${Directories.pictures}/Wallpapers`,
+            alwaysVisible: true,
+            liveOnly: true
+        },
+        { icon: "imagesmode", name: "Homework   ",   path: `${Directories.pictures}/homework`,   alwaysVisible: Config.options.policies.weeb, liveOnly: false },
+        { icon: "casino",     name: "Random   ",     path: `${Directories.pictures}/Random`,     alwaysVisible: true, liveOnly: false },
         { 
             icon: "image",     
             name: Config.options.wallpaperSelector.userPath?.trim().length > 0 
                 ? Config.options.wallpaperSelector.userPath.split("/").filter(s => s.length > 0).pop() + "   "
                 : "Custom   ",
             path: Config.options.wallpaperSelector.userPath, 
-            alwaysVisible: Config.options.wallpaperSelector.userPath?.trim().length > 0 
+            alwaysVisible: Config.options.wallpaperSelector.userPath?.trim().length > 0,
+            liveOnly: false
         }
     ]
 
@@ -202,7 +212,11 @@ MouseArea {
                 anchors.fill: parent
                 visible: Config.options.wallpaperSelector.showBlurBackground
                 fillMode: Image.PreserveAspectCrop
-                source: Config.options.wallpaperSelector.showBlurBackground ? Config.options.background.wallpaperPath : ""
+                source: {
+                    if (!Config.options.wallpaperSelector.showBlurBackground) return "";
+                    const wp = Config.options.background.wallpaperPath ?? "";
+                    return Images.isValidVideoByName(wp) ? (Config.options.background.thumbnailPath ?? "") : wp;
+                }
                 // Only shown under a radius 48 blur, so a small decode looks the same
                 // and stays small enough for the pixmap cache to keep it between openings
                 sourceSize: Qt.size(480, 480)
@@ -294,11 +308,16 @@ MouseArea {
                                         implicitHeight: 38
                                         buttonRadius: height / 2
                                         visible: modelData.alwaysVisible
-                                        toggled: Wallpapers.directory === Qt.resolvedUrl(modelData.path)
+                                        toggled: modelData.liveOnly
+                                            ? Wallpapers.liveOnly
+                                            : (!Wallpapers.liveOnly && Wallpapers.directory === Qt.resolvedUrl(modelData.path))
                                         colBackgroundToggled: Appearance.colors.colSecondaryContainer
                                         colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
                                         colRippleToggled: Appearance.colors.colSecondaryContainerActive
-                                        onClicked: Wallpapers.setDirectory(modelData.path)
+                                        onClicked: {
+                                            Wallpapers.liveOnly = Boolean(modelData.liveOnly);
+                                            Wallpapers.setDirectory(modelData.path);
+                                        }
                                         contentItem: RowLayout {
                                             anchors.fill: parent
                                             anchors.leftMargin: 12
@@ -617,17 +636,31 @@ MouseArea {
                                 IconToolbarButton {
                                     implicitWidth: height
                                     onClicked: {
-                                        Wallpapers.openFallbackPicker(root.useDarkMode);
+                                        const startDir = Wallpapers.liveOnly ? (Config.options.wallpaperSelector.liveWallpapersPath ?? "") : "";
+                                        Wallpapers.openFallbackPicker(root.useDarkMode, startDir);
                                         GlobalStates.wallpaperSelectorOpen = false;
                                     }
                                     altAction: () => {
-                                        Wallpapers.openFallbackPicker(root.useDarkMode);
+                                        const startDir = Wallpapers.liveOnly ? (Config.options.wallpaperSelector.liveWallpapersPath ?? "") : "";
+                                        Wallpapers.openFallbackPicker(root.useDarkMode, startDir);
                                         GlobalStates.wallpaperSelectorOpen = false;
                                         Config.options.wallpaperSelector.useSystemFileDialog = true;
                                     }
                                     text: "open_in_new"
                                     StyledToolTip {
                                         text: Translation.tr("Use the system file picker instead\nRight-click to make this the default behavior")
+                                    }
+                                }
+                                IconToolbarButton {
+                                    visible: LiveWallpaper.available
+                                    implicitWidth: height
+                                    toggled: !LiveWallpaper.paused
+                                    onClicked: LiveWallpaper.toggle()
+                                    text: LiveWallpaper.paused ? "play_arrow" : "pause"
+                                    StyledToolTip {
+                                        text: LiveWallpaper.paused
+                                            ? Translation.tr("Resume live wallpaper")
+                                            : Translation.tr("Pause live wallpaper")
                                     }
                                 }
                                 IconToolbarButton {

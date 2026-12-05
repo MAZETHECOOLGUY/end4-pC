@@ -32,14 +32,24 @@ Singleton {
     property var orderMap: ({})
     property bool orderLoaded: false
     property string searchQuery: ""
-    readonly property list<string> extensions: [ // TODO: add videos
-        "jpg", "jpeg", "png", "webp", "avif", "bmp", "svg"
+    property bool liveOnly: false
+    onLiveOnlyChanged: root.applyFilter()
+    readonly property list<string> extensions: [
+        "jpg", "jpeg", "png", "webp", "avif", "bmp", "svg",
+        "mp4", "webm", "mkv", "avi", "mov"
     ]
     property list<string> wallpapers: [] // List of absolute file paths (without file://)
     readonly property bool thumbnailGenerationRunning: thumbgenProc.running
     property real thumbnailGenerationProgress: 0
     property string previewPath: ""  // Set during arrow navigation; empty by default
     property string confirmedPath: ""  // Holds confirmed path until config catches up
+
+    Connections {
+        target: Config.options.background
+        function onWallpaperPathChanged() {
+            root.confirmedPath = "";
+        }
+    }
 
     signal changed()
     signal thumbnailGenerated(directory: string)
@@ -49,6 +59,7 @@ Singleton {
 
     function startPreview(path) {
         if (!path || path.length === 0) return;
+        if (Images.isValidVideoByName(path)) return;
         root.previewPath = path;
     }
 
@@ -62,6 +73,7 @@ Singleton {
     }
     
     function openFallbackPicker(darkMode = Appearance.m3colors.darkmode, startDir = "") {
+        root.confirmedPath = "";
         const args = [Directories.wallpaperSwitchScriptPath, "--mode", darkMode ? "dark" : "light"];
         if (startDir !== "") {
             args.push("--start-dir", startDir);
@@ -442,11 +454,14 @@ Singleton {
     }
 
     function applyFilter() {
+        const baseItems = root.liveOnly
+            ? root.allItems.filter(item => !item.fileIsDir && Images.isValidVideoByName(item.fileName))
+            : root.allItems;
         const tokens = root.normalizeText(root.searchQuery).split(/\s+/).filter(token => token.length > 0);
         let sorted;
         if (tokens.length > 0) {
             const scored = [];
-            for (const item of root.allItems) {
+            for (const item of baseItems) {
                 const score = root.scoreItem(item.searchKey, tokens);
                 if (score >= 0) scored.push({ item: item, score: score });
             }
@@ -456,7 +471,7 @@ Singleton {
             const cleanDir = getCleanDirPath(folderModel.folder);
             const savedOrder = root.orderMap[cleanDir] || root.orderMap[cleanDir + "/"] || [];
             const effectiveMode = (root.sortMode === "custom" || (!root.sortMode && savedOrder.length > 0)) ? "custom" : root.sortMode;
-            sorted = sortItems(root.allItems, effectiveMode, savedOrder);
+            sorted = sortItems(baseItems, effectiveMode, savedOrder);
         }
 
         root.syncModel(sorted);

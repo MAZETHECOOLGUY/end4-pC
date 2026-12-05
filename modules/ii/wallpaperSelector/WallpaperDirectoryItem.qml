@@ -13,7 +13,11 @@ Item {
 
     required property var fileModelData
     property bool isDirectory: fileModelData ? Boolean(fileModelData.fileIsDir) : false
-    property bool useThumbnail: fileModelData ? Images.isValidImageByName(fileModelData.fileName) : false
+    property bool isVideo: fileModelData ? Images.isValidVideoByName(fileModelData.fileName) : false
+    property bool useThumbnail: fileModelData ? (isVideo || Images.isValidImageByName(fileModelData.fileName)) : false
+    readonly property string previewThumbnailPath: (thumbnailImageLoader.active && thumbnailImageLoader.item && thumbnailImageLoader.item.status === Image.Ready)
+        ? thumbnailImageLoader.item.thumbnailPath
+        : ""
     property alias colBackground: background.color
     property alias colText: wallpaperItemName.color
     property alias radius: background.radius
@@ -71,13 +75,14 @@ Item {
 
                     sourceComponent: ClippingRectangle {
                         readonly property alias status: thumbnailImage.status
+                        readonly property alias thumbnailPath: thumbnailImage.thumbnailPath
                         radius: Appearance.rounding.small
                         color: "transparent"
 
                     ThumbnailImage {
                         id: thumbnailImage
                         anchors.fill: parent
-                        generateThumbnail: false
+                        generateThumbnail: root.isVideo
                         sourcePath: (fileModelData && fileModelData.filePath) ? fileModelData.filePath : ""
                         cache: false
                         fillMode: Image.PreserveAspectCrop
@@ -126,6 +131,40 @@ Item {
                         sourceSize.height: root.imageHeight
                     }
 
+                }
+
+                Rectangle {
+                    visible: root.isVideo
+                    anchors {
+                        top: parent.top
+                        right: parent.right
+                        margins: 6
+                    }
+                    z: 2
+                    radius: height / 2
+                    color: Qt.rgba(0, 0, 0, 0.65)
+                    implicitWidth: liveBadgeRow.implicitWidth + 10
+                    implicitHeight: liveBadgeRow.implicitHeight + 4
+
+                    RowLayout {
+                        id: liveBadgeRow
+                        anchors.centerIn: parent
+                        spacing: 2
+
+                        MaterialSymbol {
+                            text: "play_arrow"
+                            fill: 1
+                            iconSize: Appearance.font.pixelSize.smaller
+                            color: "#ffffff"
+                        }
+
+                        StyledText {
+                            text: Translation.tr("LIVE")
+                            font.pixelSize: Appearance.font.pixelSize.smallest
+                            font.weight: Font.DemiBold
+                            color: "#ffffff"
+                        }
+                    }
                 }
 
             }
