@@ -9,9 +9,10 @@ RippleButton {
     id: root
     property bool showPing: false
     property bool vertical: Config.options.bar.vertical
-    property bool aiChatEnabled: Config.options.policies.ai !== 0
+    property bool dropEnabled: Config.options.sidebar.drop.enable
     property bool translatorEnabled: Config.options.sidebar.translator.enable
     property bool exploreEnabled: Config.options.sidebar.explore.enable
+    property bool toolboxEnabled: Config.options.sidebar.toolbox.enable
     property bool isMaterial: Config.options.bar.cornerStyle === 3 || Config.options.bar.cornerStyle === 4
     property real buttonPadding: 5
     readonly property color iconColor: {
@@ -19,7 +20,7 @@ RippleButton {
         return Appearance.colors[`col${name.charAt(0).toUpperCase()}${name.slice(1)}`] ?? Appearance.colors.colOnLayer0
     }
 
-    visible: aiChatEnabled || translatorEnabled || exploreEnabled
+    visible: dropEnabled || translatorEnabled || exploreEnabled || toolboxEnabled
 
     implicitWidth: 32
     implicitHeight: 32
@@ -38,8 +39,8 @@ RippleButton {
     }
 
     Connections {
-        target: Ai
-        function onResponseFinished() {
+        target: DropService
+        function onItemReceived() {
             if (GlobalStates.sidebarLeftOpen) return;
             root.showPing = true;
         }

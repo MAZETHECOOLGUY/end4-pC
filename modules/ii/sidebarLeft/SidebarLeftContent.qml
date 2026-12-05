@@ -11,16 +11,16 @@ Item {
     required property var scopeRoot
     property int sidebarPadding: 10
     anchors.fill: parent
-    property bool aiChatEnabled: Config.options.policies.ai !== 0
+    property bool dropEnabled: Config.options.sidebar.drop.enable
     property bool translatorEnabled: Config.options.sidebar.translator.enable
     property bool exploreEnabled: Config.options.sidebar.explore.enable
-    property bool mediaEnabled: Config.options.sidebar.media.enable
+    property bool toolboxEnabled: Config.options.sidebar.toolbox.enable
     property bool footballEnabled: Config.options.sidebar.football.enable
 
     readonly property var featurePages: [
-        ...(root.aiChatEnabled ? [{"key": "ai", "icon": "neurology", "name": Translation.tr("Intelligence")}] : []),
+        ...(root.dropEnabled ? [{"key": "drop", "icon": "share", "name": Translation.tr("Drop")}] : []),
         ...(root.translatorEnabled ? [{"key": "translator", "icon": "translate", "name": Translation.tr("Translator")}] : []),
-        ...(root.mediaEnabled ? [{"key": "media", "icon": "music_note", "name": Translation.tr("Media")}] : []),
+        ...(root.toolboxEnabled ? [{"key": "toolbox", "icon": "handyman", "name": Translation.tr("Toolbox")}] : []),
         ...(root.footballEnabled ? [{"key": "sports", "icon": "sports", "name": Translation.tr("Sports")}] : []),
         ...(root.exploreEnabled ? [{"key": "explore", "icon": "photo_library", "name": Translation.tr("Memes & Pics")}] : [])
     ]
@@ -30,7 +30,7 @@ Item {
     readonly property var currentPage: root.featurePages.find(page => page.key === root.currentKey) ?? null
     property bool restored: false
     property int direction: 1
-    readonly property bool glassPage: ["media", "sports", "ai", "explore", "translator"].includes(root.currentKey)
+    readonly property bool glassPage: ["toolbox", "sports", "drop", "explore", "translator"].includes(root.currentKey)
 
     function goTo(key) {
         if (root.pageKeys.indexOf(key) < 0) key = "home"
@@ -147,7 +147,7 @@ Item {
 
             WindowGlass {
                 anchors.fill: parent
-                glassEnabled: root.currentKey === "sports" || root.currentKey === "ai" || root.currentKey === "explore" || root.currentKey === "translator"
+                glassEnabled: root.currentKey === "sports" || root.currentKey === "drop" || root.currentKey === "explore" || root.currentKey === "translator" || root.currentKey === "toolbox"
                 cardRadius: pagesBox.radius
             }
 
@@ -204,9 +204,9 @@ Item {
                 }
 
                 PageSlot { pageKey: "home"; page: home }
-                PageSlot { pageKey: "ai"; enabledPage: root.aiChatEnabled; page: aiChat }
+                PageSlot { pageKey: "drop"; enabledPage: root.dropEnabled; page: drop }
                 PageSlot { pageKey: "translator"; enabledPage: root.translatorEnabled; page: translator }
-                PageSlot { pageKey: "media"; enabledPage: root.mediaEnabled; page: media }
+                PageSlot { pageKey: "toolbox"; enabledPage: root.toolboxEnabled; page: toolbox }
                 PageSlot { pageKey: "sports"; enabledPage: root.footballEnabled; page: football }
                 PageSlot { pageKey: "explore"; enabledPage: root.exploreEnabled; page: explore }
             }
@@ -220,16 +220,16 @@ Item {
             }
         }
         Component {
-            id: aiChat
-            AiChat {}
+            id: drop
+            Drop {}
         }
         Component {
             id: translator
             Translator {}
         }
         Component {
-            id: media
-            SidebarPlayerControl {}
+            id: toolbox
+            Toolbox {}
         }
         Component {
             id: football

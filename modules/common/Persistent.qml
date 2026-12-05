@@ -79,6 +79,11 @@ Singleton {
                 property string provider: "memes"
             }
 
+            property JsonObject toolbox: JsonObject {
+                property string tab: "calc"
+                property string encoderTab: "gen"
+            }
+
             property JsonObject idle: JsonObject {
                 property bool inhibit: false
             }

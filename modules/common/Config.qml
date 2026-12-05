@@ -920,13 +920,13 @@ Singleton {
                     property int soundVolume: 100
                     property bool notify: true
                 }
-                property JsonObject media: JsonObject {
+                property JsonObject toolbox: JsonObject {
                     property bool enable: true
-                    property bool artColors: false
-                    property string artShape: "Oval"
-                    property bool showLyrics: true
-                    property bool shapeArt: false
-                    property bool blurredBackground: false
+                }
+                property JsonObject drop: JsonObject {
+                    property bool enable: true
+                    property int port: 8765
+                    property bool autoStart: false
                 }
                 
                 property JsonObject ai: JsonObject {

@@ -237,12 +237,12 @@ ContentPage {
                         spacing: 8
 
                         MaterialSymbol {
-                            text: "music_note_2"
+                            text: "handyman"
                             iconSize: Appearance.font.pixelSize.huge
                             color: Appearance.colors.colPrimary
                         }
                         StyledText {
-                            text: Translation.tr("Media Player")
+                            text: Translation.tr("Toolbox")
                             font.pixelSize: Appearance.font.pixelSize.normal
                             font.weight: Font.Medium
                             color: Appearance.colors.colOnLayer1
@@ -254,14 +254,8 @@ ContentPage {
                             ConfigSwitch {
                                 buttonIcon: "check"
                                 text: Translation.tr("Enable")
-                                checked: Config.options.sidebar.media.enable
-                                onCheckedChanged: { Config.options.sidebar.media.enable = checked }
-                            }
-                            ConfigSwitch {
-                                buttonIcon: "radio_button_partial"
-                                text: Translation.tr("Follow Album Colors")
-                                checked: Config.options.sidebar.media.artColors
-                                onCheckedChanged: { Config.options.sidebar.media.artColors = checked }
+                                checked: Config.options.sidebar.toolbox.enable
+                                onCheckedChanged: { Config.options.sidebar.toolbox.enable = checked }
                             }
                         }
                     }
@@ -273,38 +267,33 @@ ContentPage {
 
                     Rectangle {
                         Layout.fillWidth: true
-                        implicitHeight: aiCol.implicitHeight + 24
+                        implicitHeight: dropCol.implicitHeight + 24
                         radius: Appearance.rounding.normal
                         color: Appearance.colors.colLayer1
                         border.width: 1
                         border.color: "transparent"
 
                         ColumnLayout {
-                            id: aiCol
+                            id: dropCol
                             anchors { fill: parent; margins: 12 }
                             spacing: 8
 
                             MaterialSymbol {
-                                text: "smart_toy"
+                                text: "share"
                                 iconSize: Appearance.font.pixelSize.huge
                                 color: Appearance.colors.colPrimary
                             }
                             StyledText {
-                                text: Translation.tr("AI")
+                                text: Translation.tr("Drop")
                                 font.pixelSize: Appearance.font.pixelSize.normal
                                 font.weight: Font.Medium
                                 color: Appearance.colors.colOnLayer1
                             }
-                            ConfigSelectionArray {
+                            ConfigSwitch {
                                 Layout.fillWidth: false
                                 Layout.alignment: Qt.AlignRight
-                                currentValue: Config.options.policies.ai
-                                onSelected: newValue => { Config.options.policies.ai = newValue }
-                                options: [
-                                    { displayName: Translation.tr("No"), icon: "close", value: 0 },
-                                    { displayName: Translation.tr("Yes"), icon: "check", value: 1 },
-                                    { displayName: Translation.tr("Local"), icon: "sync_saved_locally", value: 2 }
-                                ]
+                                checked: Config.options.sidebar.drop.enable
+                                onCheckedChanged: { Config.options.sidebar.drop.enable = checked }
                             }
                         }
                     }

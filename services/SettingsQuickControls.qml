@@ -184,8 +184,7 @@ Singleton {
             { displayName: Translation.tr("Minimal"), icon: "settings_heart", value: "minimal" }
         ]),
         "interface:Border width": root.optionSpin("settings.borderSize", 0, 10, 1),
-        "interface:Left Sidebar/Enable": root.optionSwitch("sidebar.media.enable"),
-        "interface:Follow Album Colors": root.optionSwitch("sidebar.media.artColors"),
+        "interface:Left Sidebar/Enable": root.optionSwitch("sidebar.toolbox.enable"),
         "interface:Enable Translator": root.optionSwitch("sidebar.translator.enable"),
         "interface:Enable Football": root.optionSwitch("sidebar.football.enable"),
         "interface:Football/Alerts": root.optionSwitch("sidebar.football.alerts"),

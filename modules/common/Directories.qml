@@ -28,6 +28,8 @@ Singleton {
     property string tempImages: "/tmp/quickshell/media/images"
     property string explorePreviews: FileUtils.trimFileProtocol(`${Directories.cache}/media/explore`)
     property string exploreDownloads: FileUtils.trimFileProtocol(Directories.pictures + "/Explore")
+    property string dropCache: FileUtils.trimFileProtocol(`${Directories.cache}/media/drop`)
+    property string dropDownloads: FileUtils.trimFileProtocol(Directories.downloads + "/Drop")
     property string latexOutput: FileUtils.trimFileProtocol(`${Directories.cache}/media/latex`)
     property string shellConfig: FileUtils.trimFileProtocol(`${Directories.config}/illogical-impulse`)
     property string shellConfigName: "config.json"
@@ -63,6 +65,7 @@ Singleton {
         Quickshell.execDetached(["mkdir", "-p", `${favicons}`])
         Quickshell.execDetached(["bash", "-c", `rm -rf '${coverArt}'; mkdir -p '${coverArt}'`])
         Quickshell.execDetached(["bash", "-c", `rm -rf '${explorePreviews}'; mkdir -p '${explorePreviews}'`])
+        Quickshell.execDetached(["bash", "-c", `rm -rf '${dropCache}'; mkdir -p '${dropCache}'`])
         Quickshell.execDetached(["bash", "-c", `rm -rf '${latexOutput}'; mkdir -p '${latexOutput}'`])
         Quickshell.execDetached(["bash", "-c", `rm -rf '${cliphistDecode}'; mkdir -p '${cliphistDecode}'`])
         Quickshell.execDetached(["mkdir", "-p", `${aiChats}`])

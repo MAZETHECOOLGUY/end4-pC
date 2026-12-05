@@ -27,9 +27,9 @@ Item {
 
     function styleFor(key) {
         switch (key) {
-        case "ai": return { shape: MaterialShape.Shape.Cookie9Sided, container: Appearance.colors.colTertiaryContainer, onContainer: Appearance.colors.colOnTertiaryContainer, accent: Appearance.colors.colTertiary, onAccent: Appearance.colors.colOnTertiary };
+        case "drop": return { shape: MaterialShape.Shape.Cookie9Sided, container: Appearance.colors.colTertiaryContainer, onContainer: Appearance.colors.colOnTertiaryContainer, accent: Appearance.colors.colTertiary, onAccent: Appearance.colors.colOnTertiary };
         case "translator": return { shape: MaterialShape.Shape.Clover4Leaf, container: Appearance.colors.colSecondaryContainer, onContainer: Appearance.colors.colOnSecondaryContainer, accent: Appearance.colors.colSecondary, onAccent: Appearance.colors.colOnSecondary };
-        case "media": return { shape: MaterialShape.Shape.Sunny, container: Appearance.colors.colPrimaryContainer, onContainer: Appearance.colors.colOnPrimaryContainer, accent: Appearance.colors.colPrimary, onAccent: Appearance.colors.colOnPrimary };
+        case "toolbox": return { shape: MaterialShape.Shape.Sunny, container: Appearance.colors.colPrimaryContainer, onContainer: Appearance.colors.colOnPrimaryContainer, accent: Appearance.colors.colPrimary, onAccent: Appearance.colors.colOnPrimary };
         case "sports": return { shape: MaterialShape.Shape.Flower, container: Appearance.colors.colTertiaryContainer, onContainer: Appearance.colors.colOnTertiaryContainer, accent: Appearance.colors.colTertiary, onAccent: Appearance.colors.colOnTertiary };
         default: return { shape: MaterialShape.Shape.Cookie6Sided, container: Appearance.colors.colSecondaryContainer, onContainer: Appearance.colors.colOnSecondaryContainer, accent: Appearance.colors.colSecondary, onAccent: Appearance.colors.colOnSecondary };
         }
@@ -37,15 +37,14 @@ Item {
 
     function subtitleFor(key) {
         switch (key) {
-        case "ai": {
-            const name = Ai.models[Ai.currentModelId]?.name ?? "";
-            const count = Ai.messageIDs.length;
-            return count > 0 ? `${name} · ${Translation.tr("%1 messages").arg(count)}` : name;
-        }
+        case "drop":
+            return DropService.running
+                ? Translation.tr("Active · %1").arg(DropService.lanIp || "LAN")
+                : Translation.tr("Send & receive files");
         case "translator":
             return Translation.tr("Translate text");
-        case "media":
-            return root.player ? `${root.player.trackTitle || Translation.tr("Unknown Title")} · ${root.player.trackArtist || Translation.tr("Unknown Artist")}` : Translation.tr("Nothing playing");
+        case "toolbox":
+            return Translation.tr("Calc, converters & dev tools");
         case "sports":
             if (root.liveMatches.length > 0) return Translation.tr("%1 live now").arg(root.liveMatches.length);
             if (root.nextMatch) return `${root.nextMatch.home.name} – ${root.nextMatch.away.name} · ${Qt.formatDateTime(new Date(root.nextMatch.date), "ddd HH:mm")}`;
@@ -58,7 +57,7 @@ Item {
     }
 
     function isLive(key) {
-        if (key === "media") return root.player?.isPlaying ?? false;
+        if (key === "drop") return DropService.running;
         if (key === "sports") return root.liveMatches.length > 0;
         return false;
     }
