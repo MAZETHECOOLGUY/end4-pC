@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import Qt.labs.synchronizer
-import Qt5Compat.GraphicalEffects
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -16,8 +15,6 @@ Item { // Wrapper
     id: root
 
     readonly property string xdgConfigHome: Directories.config
-    readonly property int typingDebounceInterval: 200
-    readonly property int typingResultLimit: 15 // Should be enough to cover the whole view
 
     property string searchingText: LauncherSearch.query
     property bool showResults: searchingText != ""
@@ -76,7 +73,10 @@ Item { // Wrapper
     Connections {
         target: GlobalStates
         function onOverviewOpenChanged() {
-            if (!GlobalStates.overviewOpen) root.resetPreview()
+            if (!GlobalStates.overviewOpen) {
+                root.resetPreview()
+                resultModel.values = []
+            }
         }
     }
 
@@ -216,16 +216,6 @@ Item { // Wrapper
             }
             spacing: 0
 
-            // clip: true
-            layer.enabled: true
-            layer.effect: OpacityMask {
-                maskSource: Rectangle {
-                    width: searchWidgetContent.width
-                    height: searchWidgetContent.width
-                    radius: searchWidgetContent.radius
-                }
-            }
-
             SearchBar {
                 id: searchBar
                 property real verticalPadding: 4
@@ -275,20 +265,13 @@ Item { // Wrapper
                     }
                 }
 
-                Timer {
-                    id: debounceTimer
-                    interval: root.typingDebounceInterval
-                    onTriggered: {
-                        resultModel.values = LauncherSearch.results ?? [];
-                    }
-                }
-
                 Connections {
                     target: LauncherSearch
                     function onResultsChanged() {
-                        resultModel.values = LauncherSearch.results.slice(0, root.typingResultLimit);
+                        resultModel.values = (GlobalStates.overviewOpen && root.showResults)
+                            ? (LauncherSearch.results ?? [])
+                            : [];
                         root.focusFirstItem();
-                        debounceTimer.restart();
                     }
                 }
 

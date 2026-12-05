@@ -28,6 +28,7 @@ Item {
     required property var screen
     required property var wallpaperItem
     required property bool wallpaperSafetyTriggered
+    property bool desktopCovered: false
 
     readonly property bool onThisScreen: Config.options.background.screenList.length === 0
         || Config.options.background.screenList.includes(root.screen.name)
@@ -109,6 +110,7 @@ Item {
         id: visualizerComp
         VisualizerWidget {
             showSelectionBorder: false
+            desktopCovered: root.desktopCovered
             screenWidth: root.screen.width
             screenHeight: root.screen.height
             scaledScreenWidth: root.screen.width

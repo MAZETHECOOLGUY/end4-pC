@@ -57,6 +57,9 @@ Scope {
             function onOverviewOpenChanged() {
                 if (!GlobalStates.overviewOpen) {
                     searchWidget.disableExpandAnimation();
+                    searchWidget.cancelSearch();
+                    searchWidget.disableExpandAnimation();
+                    LauncherSearch.mathResult = "";
                     overviewScope.dontAutoCancelSearch = false;
                     GlobalFocusGrab.dismiss();
                 } else {
@@ -64,6 +67,7 @@ Scope {
                         searchWidget.cancelSearch();
                     }
                     GlobalFocusGrab.addDismissable(panelWindow);
+                    Qt.callLater(() => searchWidget.focusSearchInput());
                 }
             }
         }
@@ -141,7 +145,9 @@ Scope {
 
             Loader {
                 id: overviewLoader
-                active: GlobalStates.overviewOpen && (Config?.options.overview.enable ?? true)
+                // Keep default icons-only overview warm to avoid rebuilding on every toggle
+                active: (Config?.options.overview.enable ?? true)
+                    && ((Config?.options.overview.style ?? "default") !== "niri" || GlobalStates.overviewOpen)
                 sourceComponent: (Config?.options.overview.style ?? "default") === "niri" ? niriComponent : defaultComponent
 
                 Component {
@@ -247,7 +253,7 @@ Scope {
 
 	onPressed: {
 		// EDIT THIS IF ANYTHING IS WRONG
-            GlobalStates.overwiewOpen = !GlobalStates.overviewOpen;
+            GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
     	}
     }
 

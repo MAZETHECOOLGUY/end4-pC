@@ -9,7 +9,9 @@ import qs.modules.common.functions
 Singleton {
     id: root
 
-    property var entriesByPage: ({})
+    property var indexedPages: null
+    property string indexedLang: ""
+    readonly property int idleReleaseMs: 300000
 
     readonly property var labelledTypes: [
         "ConfigSwitch", "ConfigSpinBox", "ConfigTextArea", "ConfigSelectionArray",
@@ -17,25 +19,60 @@ Singleton {
         "ColorSelectionArray", "ContentSubsection"
     ]
 
-    function parsePage(source) {
+    function parsePage(source, pageNameLower) {
         const typeOpen = /^\s*([A-Z][\w.]*)\s*\{/;
         const labelProp = /^\s*(title|text):\s*Translation\.tr\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')\s*\)/;
         const entries = [];
         const stack = [];
         let section = "";
+        let sectionTr = "";
         let subsection = "";
+        let subsectionTr = "";
         for (const line of source.split("\n")) {
             const prop = line.match(labelProp);
             const type = stack.length > 0 ? stack[stack.length - 1] : null;
             if (prop && type) {
-                const label = (prop[2] ?? prop[3]).replace(/\\(["'])/g, "$1");
+                const rawLabel = (prop[2] ?? prop[3]).replace(/\\(["'])/g, "$1");
+                const labelTr = Translation.tr(rawLabel);
+                const labelLower = labelTr.toLowerCase();
+                const rawLower = rawLabel.toLowerCase();
                 if (type === "ContentSection" && prop[1] === "title") {
-                    section = label;
+                    section = rawLabel;
+                    sectionTr = labelTr;
                     subsection = "";
-                    entries.push({ kind: "section", section: label, subsection: "", label: label });
+                    subsectionTr = "";
+                    entries.push({
+                        kind: "section",
+                        rawSection: section,
+                        section: sectionTr,
+                        rawSubsection: "",
+                        subsection: "",
+                        rawLabel: rawLabel,
+                        label: labelTr,
+                        labelLower: labelLower,
+                        rawLower: rawLower,
+                        haystack: `${labelLower} ${rawLower} ${pageNameLower}`
+                    });
                 } else if (root.labelledTypes.includes(type)) {
-                    entries.push({ kind: "option", section: section, subsection: type === "ContentSubsection" ? "" : subsection, label: label });
-                    if (type === "ContentSubsection") subsection = label;
+                    const isSub = type === "ContentSubsection";
+                    const entryRawSub = isSub ? "" : subsection;
+                    const entrySubTr = isSub ? "" : subsectionTr;
+                    entries.push({
+                        kind: "option",
+                        rawSection: section,
+                        section: sectionTr,
+                        rawSubsection: entryRawSub,
+                        subsection: entrySubTr,
+                        rawLabel: rawLabel,
+                        label: labelTr,
+                        labelLower: labelLower,
+                        rawLower: rawLower,
+                        haystack: `${labelLower} ${rawLower} ${sectionTr.toLowerCase()} ${pageNameLower}`
+                    });
+                    if (isSub) {
+                        subsection = rawLabel;
+                        subsectionTr = labelTr;
+                    }
                 }
             }
             const opens = (line.match(/\{/g) || []).length;
@@ -47,38 +84,75 @@ Singleton {
         return entries;
     }
 
-    function indexPage(pageId, source) {
-        const next = Object.assign({}, root.entriesByPage);
-        next[pageId] = root.parsePage(source);
-        root.entriesByPage = next;
+    function ensureIndexed() {
+        releaseTimer.restart();
+        const lang = Translation.languageCode;
+        if (root.indexedPages !== null && root.indexedLang === lang) return;
+
+        const built = [];
+        pageReader.blockLoading = true;
+        for (const page of SettingsPages.pages) {
+            const pageNameLower = page.name.toLowerCase();
+            pageReader.path = FileUtils.trimFileProtocol(Quickshell.shellPath(page.path));
+            const src = pageReader.text();
+            built.push({
+                id: page.id,
+                name: page.name,
+                nameLower: pageNameLower,
+                icon: page.icon,
+                entries: src ? root.parsePage(src, pageNameLower) : []
+            });
+        }
+        pageReader.path = "";
+        root.indexedPages = built;
+        root.indexedLang = lang;
+    }
+
+    Timer {
+        id: releaseTimer
+        interval: root.idleReleaseMs
+        onTriggered: root.indexedPages = null
+    }
+
+    FileView {
+        id: pageReader
+        path: ""
+        watchChanges: false
     }
 
     function search(query, limit) {
         const tokens = query.toLowerCase().trim().split(/\s+/).filter(t => t.length > 0);
         if (tokens.length === 0) return [];
 
+        root.ensureIndexed();
         const results = [];
-        for (const page of SettingsPages.pages) {
-            const pageName = page.name.toLowerCase();
-            const pageScore = root.scoreText(pageName, tokens);
+        for (const page of root.indexedPages) {
+            const pageScore = root.scoreText(page.nameLower, tokens);
             if (pageScore > 0) {
                 results.push({
                     pageId: page.id, pageName: page.name, icon: page.icon,
-                    kind: "page", section: "", label: page.name, score: pageScore + 50
+                    kind: "page", section: "", label: page.name, rawLabel: page.name, rawSection: "", rawSubsection: "", subsection: "",
+                    score: pageScore + 50
                 });
             }
-            for (const entry of (root.entriesByPage[page.id] ?? [])) {
-                const label = Translation.tr(entry.label);
-                const section = Translation.tr(entry.section);
-                const haystack = (label + " " + entry.label + " " + section + " " + pageName).toLowerCase();
-                if (!tokens.every(t => haystack.includes(t))) continue;
+            for (const entry of page.entries) {
+                let allMatch = true;
+                for (let i = 0; i < tokens.length; i++) {
+                    if (!entry.haystack.includes(tokens[i])) {
+                        allMatch = false;
+                        break;
+                    }
+                }
+                if (!allMatch) continue;
                 const labelScore = Math.max(
-                    root.scoreText(label.toLowerCase(), tokens),
-                    root.scoreText(entry.label.toLowerCase(), tokens)
+                    root.scoreText(entry.labelLower, tokens),
+                    root.scoreText(entry.rawLower, tokens)
                 );
                 results.push({
                     pageId: page.id, pageName: page.name, icon: page.icon,
-                    kind: entry.kind, section: section, label: label, rawLabel: entry.label, rawSection: entry.section, subsection: Translation.tr(entry.subsection ?? ""), rawSubsection: entry.subsection ?? "",
+                    kind: entry.kind, section: entry.section, label: entry.label,
+                    rawLabel: entry.rawLabel, rawSection: entry.rawSection,
+                    subsection: entry.subsection, rawSubsection: entry.rawSubsection,
                     score: labelScore + (entry.kind === "section" ? 10 : 0)
                 });
             }
@@ -98,14 +172,5 @@ Singleton {
             else score += 20;
         }
         return score;
-    }
-
-    Instantiator {
-        model: SettingsPages.pages
-        delegate: FileView {
-            required property var modelData
-            path: FileUtils.trimFileProtocol(Quickshell.shellPath(modelData.path))
-            onLoaded: root.indexPage(modelData.id, text())
-        }
     }
 }

@@ -12,12 +12,12 @@ import Quickshell.Widgets
 
 RippleButton {
     id: root
-    property LauncherSearchResult entry
+    property var entry
     property string query
     property string itemTags: entry?.comment ?? ""
     property bool entryShown: entry?.shown ?? true
     property string itemType: entry?.type ?? Translation.tr("App")
-    property string itemName: entry?.name ?? ""
+    property string itemName: entry?.isMath ? (LauncherSearch.mathResult || "…") : (entry?.name ?? "")
     property var iconType: entry?.iconType
     property string iconName: entry?.iconName ?? ""
     property var itemExecute: entry?.execute
@@ -33,7 +33,7 @@ RippleButton {
     readonly property bool hasControl: control !== null && (control.type !== "select" || control.options.length < 5)
     property string itemClickActionName: entry?.verb ?? "Open"
     property string bigText: entry?.iconType === LauncherSearchResult.IconType.Text ? entry?.iconName ?? "" : ""
-    property string materialSymbol: entry.iconType === LauncherSearchResult.IconType.Material ? entry?.iconName ?? "" : ""
+    property string materialSymbol: entry?.iconType === LauncherSearchResult.IconType.Material ? entry?.iconName ?? "" : ""
     property string cliphistRawString: entry?.rawValue ?? ""
     property bool blurImage: entry?.blurImage ?? false
     
@@ -356,7 +356,7 @@ RippleButton {
             Layout.bottomMargin: -root.buttonVerticalPadding // Why is this necessary? Good question.
             spacing: 4
             Repeater {
-                model: (root.entry.actions ?? []).slice(0, 4)
+                model: (root.entry?.actions ?? []).slice(0, 4)
                 delegate: RippleButton {
                     id: actionButton
                     required property var modelData

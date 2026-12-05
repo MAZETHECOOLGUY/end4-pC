@@ -3,11 +3,9 @@ import qs
 import qs.services
 import qs.modules.common
 import qs.modules.common.functions
-import Qt5Compat.GraphicalEffects
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Wayland
 
 Item { // Window
     id: root
@@ -94,52 +92,52 @@ Item { // Window
     property real bottomLeftRadius
     property real bottomRightRadius
 
-    layer.enabled: true
-    layer.effect: OpacityMask {
-        maskSource: Rectangle {
-            width: root.width
-            height: root.height
-            topLeftRadius: root.topLeftRadius
-            topRightRadius: root.topRightRadius
-            bottomRightRadius: root.bottomRightRadius
-            bottomLeftRadius: root.bottomLeftRadius
-        }
-    }
-
     Behavior on x {
-        enabled: !window.Drag.active && !window.dragging
-        animation: Appearance.animation.elementMoveEnter.numberAnimation.createObject(this)
+        enabled: !root.Drag.active && !root.dragging
+        NumberAnimation {
+            duration: Appearance.animation.elementMoveEnter.duration
+            easing.type: Appearance.animation.elementMoveEnter.type
+            easing.bezierCurve: Appearance.animation.elementMoveEnter.bezierCurve
+        }
     }
     Behavior on y {
-        enabled: !window.Drag.active && !window.dragging
-        animation: Appearance.animation.elementMoveEnter.numberAnimation.createObject(this)
+        enabled: !root.Drag.active && !root.dragging
+        NumberAnimation {
+            duration: Appearance.animation.elementMoveEnter.duration
+            easing.type: Appearance.animation.elementMoveEnter.type
+            easing.bezierCurve: Appearance.animation.elementMoveEnter.bezierCurve
+        }
     }
     Behavior on width {
-        animation: Appearance.animation.elementMoveEnter.numberAnimation.createObject(this)
+        NumberAnimation {
+            duration: Appearance.animation.elementMoveEnter.duration
+            easing.type: Appearance.animation.elementMoveEnter.type
+            easing.bezierCurve: Appearance.animation.elementMoveEnter.bezierCurve
+        }
     }
     Behavior on height {
-        animation: Appearance.animation.elementMoveEnter.numberAnimation.createObject(this)
+        NumberAnimation {
+            duration: Appearance.animation.elementMoveEnter.duration
+            easing.type: Appearance.animation.elementMoveEnter.type
+            easing.bezierCurve: Appearance.animation.elementMoveEnter.bezierCurve
+        }
     }
 
-    ScreencopyView {
-        id: windowPreview
+    // Lightweight icons-only tile (no ScreencopyView capture, no OpacityMask FBO)
+    Rectangle {
+        id: windowTile
         anchors.fill: parent
-        captureSource: GlobalStates.overviewOpen ? root.toplevel : null
-        live: true
-
-        // Color overlay for interactions
-        Rectangle {
-            anchors.fill: parent
-            topLeftRadius: root.topLeftRadius
-            topRightRadius: root.topRightRadius
-            bottomRightRadius: root.bottomRightRadius
-            bottomLeftRadius: root.bottomLeftRadius
-            color: pressed ? ColorUtils.transparentize(Appearance.colors.colLayer2Active, 0.5) : 
-                hovered ? ColorUtils.transparentize(Appearance.colors.colLayer2Hover, 0.7) : 
-                ColorUtils.transparentize(Appearance.colors.colLayer2)
-            border.color : ColorUtils.transparentize(Appearance.m3colors.m3outline, 0.88)
-            border.width : 1
-        }
+        topLeftRadius: root.topLeftRadius
+        topRightRadius: root.topRightRadius
+        bottomRightRadius: root.bottomRightRadius
+        bottomLeftRadius: root.bottomLeftRadius
+        color: pressed ? Appearance.colors.colLayer2Active :
+            hovered ? Appearance.colors.colLayer2Hover :
+            Appearance.colors.colLayer2
+        border.color: hovered
+            ? Appearance.colors.colPrimary
+            : ColorUtils.transparentize(Appearance.m3colors.m3outline, 0.72)
+        border.width: 1
 
         Image {
             id: windowIcon
@@ -150,27 +148,13 @@ Item { // Window
                 centerIn: root.centerIcons ? parent : undefined
                 margins: baseSize * root.iconGapRatio
             }
-            property var iconSize: {
-                // console.log("-=-=-", root.toplevel.title, "-=-=-")
-                // console.log("Target window size:", targetWindowWidth, targetWindowHeight)
-                // console.log("Icon ratio:", root.compactMode ? root.iconToWindowRatioCompact : root.iconToWindowRatio)
-                // console.log("Scale:", root.monitorData.scale)
-                // console.log("Final:", Math.min(targetWindowWidth, targetWindowHeight) * (root.compactMode ? root.iconToWindowRatioCompact : root.iconToWindowRatio) / root.monitorData.scale)
-                return baseSize * (root.compactMode ? root.iconToWindowRatioCompact : root.iconToWindowRatio);
-            }
-            // mipmap: true
-            Layout.alignment: Qt.AlignHCenter
+            property real iconSize: Math.max(16, baseSize * (root.compactMode ? root.iconToWindowRatioCompact : root.iconToWindowRatio))
             source: root.iconPath
+            asynchronous: true
+            cache: true
             width: iconSize
             height: iconSize
-            sourceSize: Qt.size(iconSize, iconSize)
-
-            Behavior on width {
-                animation: Appearance.animation.elementMoveEnter.numberAnimation.createObject(this)
-            }
-            Behavior on height {
-                animation: Appearance.animation.elementMoveEnter.numberAnimation.createObject(this)
-            }
+            sourceSize: Qt.size(Math.round(iconSize), Math.round(iconSize))
         }
     }
 }

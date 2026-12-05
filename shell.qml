@@ -52,6 +52,30 @@ ShellRoot {
         Updates.load()
         LyricsService.restartLyrics()
     }
+
+    // Reclaim JS/QML V4 heap shortly after heavy panels close (pairs with glibc MALLOC_TRIM_THRESHOLD_)
+    Timer {
+        id: idleGcTimer
+        interval: 3000
+        onTriggered: {
+            if (!GlobalStates.overviewOpen
+                && !GlobalStates.settingsOpen
+                && !GlobalStates.wallpaperSelectorOpen
+                && !GlobalStates.sidebarLeftOpen
+                && !GlobalStates.sidebarRightOpen) {
+                gc();
+            }
+        }
+    }
+
+    Connections {
+        target: GlobalStates
+        function onOverviewOpenChanged() { if (!GlobalStates.overviewOpen) idleGcTimer.restart(); }
+        function onSettingsOpenChanged() { if (!GlobalStates.settingsOpen) idleGcTimer.restart(); }
+        function onWallpaperSelectorOpenChanged() { if (!GlobalStates.wallpaperSelectorOpen) idleGcTimer.restart(); }
+        function onSidebarLeftOpenChanged() { if (!GlobalStates.sidebarLeftOpen) idleGcTimer.restart(); }
+        function onSidebarRightOpenChanged() { if (!GlobalStates.sidebarRightOpen) idleGcTimer.restart(); }
+    }
     
     PanelFamilyLoader {
         identifier: "ii"

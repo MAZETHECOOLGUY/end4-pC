@@ -11,6 +11,9 @@ Item {
     visible: false
 
     property bool active: true
+    onActiveChanged: {
+        if (!active) ticker.running = false;
+    }
     property real sensitivity: 1
     property real maxValue: 1000
 

@@ -41,12 +41,19 @@ Singleton {
     ]
 
     // Deduped list to fix double icons
-    readonly property list<DesktopEntry> list: Array.from(DesktopEntries.applications.values)
-        .filter((app, index, self) => 
-            index === self.findIndex((t) => (
-                t.id === app.id
-            ))
-    )
+    readonly property list<DesktopEntry> list: {
+        const seen = new Set();
+        const out = [];
+        for (const app of DesktopEntries.applications.values) {
+            if (!seen.has(app.id)) {
+                seen.add(app.id);
+                out.push(app);
+            }
+        }
+        return out;
+    }
+
+    readonly property var _iconCacheState: ({ rev: -1, map: {} })
     
     readonly property var preppedNames: list.map(a => ({
         name: Fuzzy.prepare(`${a.name} `),
@@ -58,23 +65,25 @@ Singleton {
         entry: a
     }))
 
-    function fuzzyQuery(search: string): var { // Idk why list<DesktopEntry> doesn't work
+    function fuzzyQuery(search: string, limit): var { // Idk why list<DesktopEntry> doesn't work
+        const maxResults = (limit && limit > 0) ? limit : 0;
         if (root.sloppySearch) {
+            const q = search.toLowerCase();
             const results = list.map(obj => ({
                 entry: obj,
-                score: Levendist.computeScore(obj.name.toLowerCase(), search.toLowerCase())
+                score: Levendist.computeScore(obj.name.toLowerCase(), q)
             })).filter(item => item.score > root.scoreThreshold)
-                .sort((a, b) => b.score - a.score)
-            return results
-                .map(item => item.entry)
+                .sort((a, b) => b.score - a.score);
+            const sliced = maxResults > 0 ? results.slice(0, maxResults) : results;
+            return sliced.map(item => item.entry);
         }
 
-        return Fuzzy.go(search, preppedNames, {
-            all: true,
+        const opts = {
+            all: maxResults === 0,
             key: "name"
-        }).map(r => {
-            return r.obj.entry
-        });
+        };
+        if (maxResults > 0) opts.limit = maxResults;
+        return Fuzzy.go(search, preppedNames, opts).map(r => r.obj.entry);
     }
 
     function iconExists(iconName) {
@@ -98,6 +107,20 @@ Singleton {
     function guessIcon(str) {
         if (!str || str.length == 0) return "image-missing";
 
+        const state = root._iconCacheState;
+        const rev = SystemAppearance.iconRevision;
+        if (state.rev !== rev) {
+            state.map = {};
+            state.rev = rev;
+        }
+        if (str in state.map) return state.map[str];
+
+        const resolved = root._guessIconUncached(str);
+        state.map[str] = resolved;
+        return resolved;
+    }
+
+    function _guessIconUncached(str) {
         // Quickshell's desktop entry lookup
         const entry = DesktopEntries.byId(str);
         if (entry) return entry.icon;
@@ -138,17 +161,15 @@ Singleton {
 
         // Search in desktop entries
         const iconSearchResults = Fuzzy.go(str, preppedIcons, {
-            all: true,
+            limit: 1,
             key: "name"
-        }).map(r => {
-            return r.obj.entry
-        });
+        }).map(r => r.obj.entry);
         if (iconSearchResults.length > 0) {
             const guess = iconSearchResults[0].icon
             if (iconExists(guess)) return guess;
         }
 
-        const nameSearchResults = root.fuzzyQuery(str);
+        const nameSearchResults = root.fuzzyQuery(str, 1);
         if (nameSearchResults.length > 0) {
             const guess = nameSearchResults[0].icon
             if (iconExists(guess)) return guess;

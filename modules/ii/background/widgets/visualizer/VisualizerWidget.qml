@@ -13,6 +13,7 @@ AbstractBackgroundWidget {
     id: root
 
     configEntryName: "visualizer"
+    property bool desktopCovered: false
 
     // "bars" is the original Rectangle visualizer, the others are shaders/<style>.frag.qsb
     readonly property string style: configEntry.style ?? "bars"
@@ -91,7 +92,7 @@ AbstractBackgroundWidget {
 
     VisualizerEngine {
         id: levelEngine
-        active: root.shaderStyle
+        active: root.shaderStyle && !root.desktopCovered
         sensitivity: root.configEntry.sensitivity ?? 1
     }
 
@@ -158,7 +159,7 @@ AbstractBackgroundWidget {
     component BarsVisualizer: Item {
         id: bars
 
-        readonly property list<real> points: GlobalStates.visualizerPoints
+        readonly property list<real> points: root.desktopCovered ? [] : GlobalStates.visualizerPoints
 
         property real barWidth: 4
         property real barSpacing: 8

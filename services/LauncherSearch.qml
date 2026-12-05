@@ -184,13 +184,56 @@ Singleton {
         return StringUtils.stringListContainsSubstring(entry.toLowerCase(), unsafeKeywords);
     }
 
+    readonly property int maxAppResults: 25
+    readonly property int maxClipboardResults: 50
+    readonly property int maxEmojiResults: 50
+    readonly property int maxSymbolResults: 50
+
+    function makeResult(props) {
+        return Object.assign({
+            key: "",
+            type: "",
+            fontType: LauncherSearchResult.FontType.Normal,
+            name: "",
+            rawValue: "",
+            iconName: "",
+            iconType: LauncherSearchResult.IconType.None,
+            verb: "",
+            blurImage: false,
+            execute: () => {},
+            actions: [],
+            control: null,
+            clipboard: false,
+            pinned: false,
+            id: "",
+            shown: true,
+            comment: "",
+            runInTerminal: false,
+            genericName: "",
+            keywords: [],
+            category: props.type ?? "",
+            isMath: false
+        }, props);
+    }
+
+    function looksLikeMath(q) {
+        if (!q || q.length === 0) return false;
+        if (q.startsWith(Config.options.search.prefix.math)) return true;
+        // Require starting with digit/paren/unary sign or containing an operator + digit
+        return /^[\d(.\-+]/.test(q) && /\d/.test(q);
+    }
+
     Timer {
         id: nonAppResultsTimer
-        interval: Config.options.search.nonAppResultDelay
+        interval: Math.max(150, Config.options.search.nonAppResultDelay)
         onTriggered: {
             let expr = root.query;
             if (expr.startsWith(Config.options.search.prefix.math)) {
-                expr = expr.slice(Config.options.search.prefix.math.length);
+                expr = expr.slice(Config.options.search.prefix.math.length).trim();
+            }
+            if (expr.length === 0) {
+                root.mathResult = "";
+                return;
             }
             mathProc.calculateExpression(expr);
         }
@@ -211,6 +254,16 @@ Singleton {
         }
     }
 
+    onQueryChanged: {
+        if (root.looksLikeMath(root.query)) {
+            nonAppResultsTimer.restart();
+        } else {
+            nonAppResultsTimer.stop();
+            if (mathProc.running) mathProc.running = false;
+            if (root.mathResult !== "") root.mathResult = "";
+        }
+    }
+
     property list<var> results: {
         // Search results are handled here
         ////////////////// Skip? //////////////////
@@ -221,15 +274,18 @@ Singleton {
         if (root.query.startsWith(Config.options.search.prefix.clipboard)) {
             // Clipboard
             const searchString = StringUtils.cleanPrefix(root.query, Config.options.search.prefix.clipboard);
-            const clipboardResults = Cliphist.fuzzyQuery(searchString).map((entry, index, array) => {
+            const rawClipboard = Cliphist.fuzzyQuery(searchString).slice(0, root.maxClipboardResults);
+            const clipboardResults = rawClipboard.map((entry, index, array) => {
                 const mightBlurImage = Cliphist.entryIsImage(entry) && root.clipboardWorkSafetyActive;
                 let shouldBlurImage = mightBlurImage;
                 if (mightBlurImage) {
                     shouldBlurImage = shouldBlurImage && (root.containsUnsafeLink(array[index - 1]) || root.containsUnsafeLink(array[index + 1]));
                 }
-                const type = `#${entry.match(/^\s*(\S+)/)?.[1] || ""}`;
+                const entryId = entry.match(/^\s*(\S+)/)?.[1] || String(index);
+                const type = `#${entryId}`;
                 const pinned = Cliphist.isPinned(entry);
-                return resultComp.createObject(null, {
+                return root.makeResult({
+                    key: `clip:${entryId}:${pinned ? 1 : 0}`,
                     rawValue: entry,
                     name: StringUtils.cleanCliphistEntry(entry),
                     verb: "",
@@ -239,14 +295,16 @@ Singleton {
                     execute: () => {
                         Cliphist.copy(entry);
                     },
-                    actions: [resultComp.createObject(null, {
+                    actions: [root.makeResult({
+                            key: `clip-pin:${entryId}`,
                             name: pinned ? Translation.tr("Unpin") : Translation.tr("Pin"),
                             iconName: pinned ? "keep_off" : "keep",
                             iconType: LauncherSearchResult.IconType.Material,
                             execute: () => {
                                 Cliphist.togglePin(entry);
                             }
-                        }), resultComp.createObject(null, {
+                        }), root.makeResult({
+                            key: `clip-del:${entryId}`,
                             name: Translation.tr("Delete"),
                             iconName: "delete",
                             iconType: LauncherSearchResult.IconType.Material,
@@ -256,8 +314,9 @@ Singleton {
                         })],
                     blurImage: shouldBlurImage
                 });
-            }).filter(Boolean);
-            const lostPins = Cliphist.missingPins(searchString).map(pin => resultComp.createObject(null, {
+            });
+            const lostPins = Cliphist.missingPins(searchString).map(pin => root.makeResult({
+                key: `clip-lostpin:${pin.id}`,
                 rawValue: `${pin.id}\t${pin.text}`,
                 name: pin.text,
                 verb: "",
@@ -267,7 +326,8 @@ Singleton {
                 execute: () => {
                     Quickshell.clipboardText = pin.content && pin.content !== "" ? pin.content : pin.text;
                 },
-                actions: [resultComp.createObject(null, {
+                actions: [root.makeResult({
+                    key: `clip-unpin:${pin.id}`,
                     name: Translation.tr("Unpin"),
                     iconName: "keep_off",
                     iconType: LauncherSearchResult.IconType.Material,
@@ -280,9 +340,10 @@ Singleton {
         } else if (root.query.startsWith(Config.options.search.prefix.emojis)) {
             // Emojis
             const searchString = StringUtils.cleanPrefix(root.query, Config.options.search.prefix.emojis);
-            return Emojis.fuzzyQuery(searchString).map(entry => {
+            return Emojis.fuzzyQuery(searchString, root.maxEmojiResults).map(entry => {
                 const emoji = entry.match(/^\s*(\S+)/)?.[1] || "";
-                return resultComp.createObject(null, {
+                return root.makeResult({
+                    key: `emoji:${emoji}`,
                     rawValue: entry,
                     name: entry.replace(/^\s*\S+\s+/, ""),
                     iconName: emoji,
@@ -290,13 +351,13 @@ Singleton {
                     verb: Translation.tr("Copy"),
                     type: Translation.tr("Emoji"),
                     execute: () => {
-                        Quickshell.clipboardText = entry.match(/^\s*(\S+)/)?.[1];
+                        Quickshell.clipboardText = emoji;
                     }
                 });
-            }).filter(Boolean);
+            });
         } else if (root.query.startsWith(Config.options.search.prefix.keybinds ?? "<")) {
             // Keybinds
-            const searchString = StringUtils.cleanPrefix(root.query, Config.options.search.prefix.keybinds ?? "<");
+            const searchString = StringUtils.cleanPrefix(root.query, Config.options.search.prefix.keybinds ?? "<").toLowerCase();
             const flatBinds = (function flatten(node) {
                 let result = [...(node.keybinds ?? [])];
                 for (const child of (node.children ?? [])) {
@@ -308,12 +369,13 @@ Singleton {
             return flatBinds.filter(bind => {
                 if (!bind.comment) return false;
                 if (searchString.length === 0) return true;
-                return bind.comment.toLowerCase().includes(searchString.toLowerCase())
-                    || bind.key.toLowerCase().includes(searchString.toLowerCase());
-            }).map(bind => {
+                return bind.comment.toLowerCase().includes(searchString)
+                    || bind.key.toLowerCase().includes(searchString);
+            }).slice(0, 60).map((bind, idx) => {
                 const modsStr = bind.mods.join(" + ");
                 const keyStr  = modsStr.length > 0 ? `${modsStr} + ${bind.key}` : bind.key;
-                return resultComp.createObject(null, {
+                return root.makeResult({
+                    key: `bind:${keyStr}:${idx}`,
                     name: bind.comment,
                     iconName: "keyboard",
                     iconType: LauncherSearchResult.IconType.Material,
@@ -324,15 +386,16 @@ Singleton {
                         Quickshell.clipboardText = keyStr;
                     }
                 });
-            }).filter(Boolean);
+            });
         } else if (root.query.startsWith(Config.options.search.prefix.symbols)) {
             // Material Symbols
             const searchString = StringUtils.cleanPrefix(root.query, Config.options.search.prefix.symbols);
-            return MaterialSymbolsSearch.fuzzyQuery(searchString).map(entry => {
+            return MaterialSymbolsSearch.fuzzyQuery(searchString).slice(0, root.maxSymbolResults).map(entry => {
                 const tabIdx = entry.indexOf("\t");
                 const symName = tabIdx >= 0 ? entry.slice(0, tabIdx) : entry;
                 const symTags = tabIdx >= 0 ? entry.slice(tabIdx + 1) : "";
-                return resultComp.createObject(null, {
+                return root.makeResult({
+                    key: `sym:${symName}`,
                     rawValue: entry,
                     name: symName,
                     iconName: symName,
@@ -344,13 +407,15 @@ Singleton {
                         Quickshell.clipboardText = symName;
                     }
                 });
-            }).filter(Boolean);
+            });
         }
 
-        ////////////////// Init ///////////////////
-        nonAppResultsTimer.restart();
-        const mathResultObject = resultComp.createObject(null, {
-            name: root.mathResult,
+        ////////////////// Standard Search ///////////////////
+        const isMathQuery = root.looksLikeMath(root.query);
+        const mathResultObject = isMathQuery ? root.makeResult({
+            key: "math",
+            isMath: true,
+            name: "",
             verb: Translation.tr("Copy"),
             type: Translation.tr("Math result"),
             fontType: LauncherSearchResult.FontType.Monospace,
@@ -359,9 +424,12 @@ Singleton {
             execute: () => {
                 Quickshell.clipboardText = root.mathResult;
             }
-        });
-        const appResultObjects = AppSearch.fuzzyQuery(StringUtils.cleanPrefix(root.query, Config.options.search.prefix.app)).map(entry => {
-            return resultComp.createObject(null, {
+        }) : null;
+
+        const appQuery = StringUtils.cleanPrefix(root.query, Config.options.search.prefix.app);
+        const appResultObjects = AppSearch.fuzzyQuery(appQuery, root.maxAppResults).map(entry => {
+            return root.makeResult({
+                key: `app:${entry.id}`,
                 type: Translation.tr("App"),
                 id: entry.id,
                 name: entry.name,
@@ -380,8 +448,9 @@ Singleton {
                 runInTerminal: entry.runInTerminal,
                 genericName: entry.genericName,
                 keywords: entry.keywords,
-                actions: entry.actions.map(action => {
-                    return resultComp.createObject(null, {
+                actions: entry.actions.slice(0, 4).map((action, idx) => {
+                    return root.makeResult({
+                        key: `app-act:${entry.id}:${idx}`,
                         name: action.name,
                         iconName: action.icon,
                         iconType: LauncherSearchResult.IconType.System,
@@ -396,11 +465,13 @@ Singleton {
                 })
             });
         });
+
         ////////////////// Settings search //////////////////
         const settingsEntries = Config.options.settings.style === "dashboard" ? [] : SettingsSearchIndex.search(root.query, 8);
         const settingsResults = settingsEntries.map(entry => {
             const breadcrumb = entry.kind === "page" ? Translation.tr("Settings") : [entry.pageName, entry.kind === "option" ? entry.section : "", entry.kind === "option" ? entry.subsection : ""].filter(part => part).join(" › ");
-            return resultComp.createObject(null, {
+            return root.makeResult({
+                key: `setting:${entry.pageId}:${entry.rawSection ?? ""}:${entry.rawLabel ?? entry.label}`,
                 control: entry.kind === "option" ? SettingsQuickControls.find(entry.pageId, entry.rawSection, entry.rawSubsection, entry.rawLabel) : null,
                 name: entry.label,
                 comment: breadcrumb,
@@ -414,7 +485,9 @@ Singleton {
                 }
             });
         });
-        const commandResultObject = resultComp.createObject(null, {
+
+        const commandResultObject = root.makeResult({
+            key: "cmd",
             name: StringUtils.cleanPrefix(root.query, Config.options.search.prefix.shellCommand).replace("file://", ""),
             verb: Translation.tr("Run"),
             type: Translation.tr("Command"),
@@ -430,7 +503,8 @@ Singleton {
                 Quickshell.execDetached(["bash", "-c", root.query.startsWith('sudo') ? `${Config.options.apps.terminal} fish -C '${cleanedCommand}'` : cleanedCommand]);
             }
         });
-        const webSearchResultObject = resultComp.createObject(null, {
+        const webSearchResultObject = root.makeResult({
+            key: "web",
             name: StringUtils.cleanPrefix(root.query, Config.options.search.prefix.webSearch),
             verb: Translation.tr("Search"),
             type: Translation.tr("Web search"),
@@ -448,7 +522,8 @@ Singleton {
         const launcherActionObjects = root.allActions.map(action => {
             const actionString = `${Config.options.search.prefix.action}${action.action}`;
             if (actionString.startsWith(root.query) || root.query.startsWith(actionString)) {
-                return resultComp.createObject(null, {
+                return root.makeResult({
+                    key: `action:${action.action}`,
                     name: root.query.startsWith(actionString) ? root.query : actionString,
                     verb: Translation.tr("Run"),
                     type: Translation.tr("Action"),
@@ -468,7 +543,7 @@ Singleton {
         const startsWithMathPrefix = root.query.startsWith(Config.options.search.prefix.math);
         const startsWithShellCommandPrefix = root.query.startsWith(Config.options.search.prefix.shellCommand);
         const startsWithWebSearchPrefix = root.query.startsWith(Config.options.search.prefix.webSearch);
-        if (startsWithNumber || startsWithMathPrefix) {
+        if (mathResultObject && (startsWithNumber || startsWithMathPrefix)) {
             result.push(mathResultObject);
         } else if (startsWithShellCommandPrefix) {
             result.push(commandResultObject);
@@ -487,17 +562,12 @@ Singleton {
         if (Config.options.search.prefix.showDefaultActionsWithoutPrefix) {
             if (!startsWithShellCommandPrefix)
                 result.push(commandResultObject);
-            if (!startsWithNumber && !startsWithMathPrefix)
+            if (mathResultObject && !startsWithNumber && !startsWithMathPrefix)
                 result.push(mathResultObject);
             if (!startsWithWebSearchPrefix)
                 result.push(webSearchResultObject);
         }
-        
-        return result;
-    }
 
-    Component {
-        id: resultComp
-        LauncherSearchResult {}
+        return result;
     }
 }

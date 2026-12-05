@@ -17,11 +17,29 @@ Singleton {
     property bool sloppySearch: Config.options?.search.sloppy ?? false
     property real scoreThreshold: 0.2
     property list<string> entries: []
+    property var _preparedEntries: null
+    readonly property int idleReleaseMs: 120000
 
-    readonly property var preparedEntries: entries.map(a => ({
-        name: Fuzzy.prepare(`${a.replace(/^\s*\S+\s+/, "")}`),
-        entry: a
-    }))
+    onEntriesChanged: {
+        root._preparedEntries = null;
+    }
+
+    Timer {
+        id: preparedReleaseTimer
+        interval: root.idleReleaseMs
+        onTriggered: root._preparedEntries = null
+    }
+
+    function getPreparedEntries() {
+        preparedReleaseTimer.restart();
+        if (!root._preparedEntries) {
+            root._preparedEntries = root.entries.map(a => ({
+                name: Fuzzy.prepare(`${a.replace(/^\s*\S+\s+/, "")}`),
+                entry: a
+            }));
+        }
+        return root._preparedEntries;
+    }
 
     function fuzzyQuery(search: string): var {
         if (search.trim() === "") {
@@ -36,12 +54,10 @@ Singleton {
             return results.map(item => item.entry)
         }
 
-        return Fuzzy.go(search, preparedEntries, {
-            all: true,
+        return Fuzzy.go(search, root.getPreparedEntries(), {
+            limit: 60,
             key: "name"
-        }).map(r => {
-            return r.obj.entry
-        });
+        }).map(r => r.obj.entry);
     }
 
     function entryIsImage(entry) {

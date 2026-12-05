@@ -49,6 +49,15 @@ Variants {
             && (activeWorkspaceWithFullscreen != undefined)
             && Config?.options.background.hideWhenFullscreen
 
+        readonly property bool coveredByWindow: {
+            if (GlobalStates.screenLocked || !Config.options.background.widgetsLocked) return false;
+            const activeWsId = bgRoot.monitor?.activeWorkspace?.id ?? -1;
+            if (activeWsId < 0) return false;
+            return HyprlandData.windowList.some(w =>
+                w.workspace?.id === activeWsId && !w.floating && !w.hidden
+            );
+        }
+
         property HyprlandMonitor monitor: Hyprland.monitorFor(modelData)
 
         property string effectiveWallpaperPath: {
@@ -429,6 +438,7 @@ Variants {
                     screen: bgRoot.screen
                     wallpaperItem: Collage.enabled && collageLoader.item ? collageLoader.item : wallpaper
                     wallpaperSafetyTriggered: bgRoot.wallpaperSafetyTriggered
+                    desktopCovered: bgRoot.hiddenForFullscreen || bgRoot.coveredByWindow
                 }
             }
 

@@ -19,150 +19,196 @@ Scope {
 
     readonly property real sizeScale: Config.options.settings.style === "minimal" ? 0.75 : 1.0
     property bool isMinimal: Config.options.settings.style === "minimal"
+    property bool keepLoaded: false
 
     Component.onCompleted: {
         GlobalStates.settingsOpen = false;
     }
 
-    Dashboard {}
-
-    PanelWindow {
-        id: panelWindow
-        visible: GlobalStates.settingsOpen && Config.options.settings.style !== "dashboard"
-
-        function hide() {
-            GlobalStates.settingsOpen = false;
+    Timer {
+        id: unloadTimer
+        interval: 260
+        onTriggered: {
+            if (!GlobalStates.settingsOpen) {
+                root.keepLoaded = false;
+            }
         }
+    }
 
-        exclusiveZone: 0
-        WlrLayershell.namespace: "quickshell:settings"
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: GlobalStates.settingsOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-        color: "transparent"
-
-        anchors {
-            top: true
-            bottom: true
-            left: true
-            right: true
-        }
-
-        onVisibleChanged: {
-            if (visible) {
-                GlobalFocusGrab.addDismissable(panelWindow);
-                settingsWindow.userMoved = false;
+    Connections {
+        target: GlobalStates
+        function onSettingsOpenChanged() {
+            if (GlobalStates.settingsOpen) {
+                unloadTimer.stop();
+                root.keepLoaded = true;
             } else {
-                GlobalFocusGrab.removeDismissable(panelWindow);
+                unloadTimer.restart();
             }
         }
+    }
 
-        Connections {
-            target: GlobalFocusGrab
-            function onDismissed() {
-                if (panelWindow.visible) panelWindow.hide();
-            }
+    Loader {
+        id: dashboardLoader
+        active: (GlobalStates.settingsOpen || root.keepLoaded) && Config.options.settings.style === "dashboard"
+        sourceComponent: Component {
+            Dashboard {}
         }
+    }
 
-        Rectangle {
-            anchors.fill: parent
-            color: "transparent"
-            opacity: GlobalStates.settingsOpen ? 1 : 0
-            z: 0
-            Behavior on opacity {
-                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-            }
-            MouseArea {
-                anchors.fill: parent
-                propagateComposedEvents: false
-                onClicked: panelWindow.hide()
-            }
-        }
+    Loader {
+        id: settingsPanelLoader
+        active: (GlobalStates.settingsOpen || root.keepLoaded) && Config.options.settings.style !== "dashboard"
+        sourceComponent: Component {
+            PanelWindow {
+                id: panelWindow
+                visible: GlobalStates.settingsOpen && Config.options.settings.style !== "dashboard"
 
-        Rectangle {
-            id: settingsWindow
-            WindowGlass {
-                anchors.fill: parent
-                glassEnabled: (parent?.color.a ?? 0) > 0
-                cardRadius: parent?.radius ?? 0
-                tint: parent?.color ?? 'transparent'
-            }
-            width: Config.options.settings.style === "minimal" ? Math.min(parent.width - 70, 980 * sizeScale) : Math.min(parent.width - 80, 980 * sizeScale)
-            height: Math.min(parent.height - 80, 665 * sizeScale)
-            color: Appearance.colors.colUiBackground
-            border.width: Config.options.settings.borderSize
-            border.color: CF.ColorUtils.transparentize(Appearance.getColorFromName(Config.options.settings.borderColor), 0.8)
-            radius: !isMinimal ? Appearance.rounding.screenRounding - Appearance.sizes.hyprlandGapsOut + 5 : Appearance.rounding.screenRounding + 5
-            z: 1
-
-            property bool userMoved: false
-            anchors.centerIn: userMoved ? undefined : parent
-
-            opacity: GlobalStates.settingsOpen ? 1 : 0
-            scale: GlobalStates.settingsOpen ? 1 : 0.95
-
-            Behavior on opacity {
-                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-            }
-            Behavior on scale {
-                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-            }
-
-            Keys.onTabPressed: (event) => {
-            const count = settingsContent.pages.length;
-            settingsContent.currentPage = (settingsContent.currentPage + 1) % count;
-            settingsContent.showingProfile = false;
-            event.accepted = true;
-        }
-
-        Keys.onBacktabPressed: (event) => {
-            const count = settingsContent.pages.length;
-            settingsContent.currentPage = (settingsContent.currentPage - 1 + count) % count;
-            settingsContent.showingProfile = false;
-            event.accepted = true;
-        }
-
-        Keys.onPressed: (event) => {
-            if (event.key === Qt.Key_Escape) {
-                panelWindow.hide();
-                event.accepted = true;
-                return;
-            }
-
-            if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
-                const instance = GlobalStates.currentPageInstance;
-                if (instance && instance.contentY !== undefined) {
-                    const step = 60;
-                    const delta = event.key === Qt.Key_Down ? step : -step;
-                    const maxY = Math.max(0, (instance.contentHeight ?? 0) - instance.height);
-                    instance.contentY = Math.max(0, Math.min(maxY, instance.contentY + delta));
+                function hide() {
+                    GlobalStates.settingsOpen = false;
                 }
-                event.accepted = true;
-                return;
-            }
-        }
 
-            Rectangle {
-                id: dragHandle
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                height: 32
+                exclusiveZone: 0
+                WlrLayershell.namespace: "quickshell:settings"
+                WlrLayershell.layer: WlrLayer.Overlay
+                WlrLayershell.keyboardFocus: GlobalStates.settingsOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
                 color: "transparent"
-                z: 2
 
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.SizeAllCursor
-                    drag.target: settingsWindow
-                    drag.axis: Drag.XAndYAxis
-                    onPressed: settingsWindow.userMoved = true
-                    onDoubleClicked: settingsWindow.userMoved = false
+                anchors {
+                    top: true
+                    bottom: true
+                    left: true
+                    right: true
                 }
-            }
 
-            SettingsContent {
-                id: settingsContent
-                anchors.fill: parent
+                Component.onCompleted: {
+                    if (visible) {
+                        GlobalFocusGrab.addDismissable(panelWindow);
+                    }
+                }
+
+                Component.onDestruction: {
+                    GlobalFocusGrab.removeDismissable(panelWindow);
+                    GlobalStates.currentPageInstance = null;
+                }
+
+                onVisibleChanged: {
+                    if (visible) {
+                        GlobalFocusGrab.addDismissable(panelWindow);
+                        settingsWindow.userMoved = false;
+                    } else {
+                        GlobalFocusGrab.removeDismissable(panelWindow);
+                    }
+                }
+
+                Connections {
+                    target: GlobalFocusGrab
+                    function onDismissed() {
+                        if (panelWindow.visible) panelWindow.hide();
+                    }
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: "transparent"
+                    opacity: GlobalStates.settingsOpen ? 1 : 0
+                    z: 0
+                    Behavior on opacity {
+                        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        propagateComposedEvents: false
+                        onClicked: panelWindow.hide()
+                    }
+                }
+
+                Rectangle {
+                    id: settingsWindow
+                    WindowGlass {
+                        anchors.fill: parent
+                        glassEnabled: (parent?.color.a ?? 0) > 0
+                        cardRadius: parent?.radius ?? 0
+                        tint: parent?.color ?? 'transparent'
+                    }
+                    width: Config.options.settings.style === "minimal" ? Math.min(parent.width - 70, 980 * root.sizeScale) : Math.min(parent.width - 80, 980 * root.sizeScale)
+                    height: Math.min(parent.height - 80, 665 * root.sizeScale)
+                    color: Appearance.colors.colUiBackground
+                    border.width: Config.options.settings.borderSize
+                    border.color: CF.ColorUtils.transparentize(Appearance.getColorFromName(Config.options.settings.borderColor), 0.8)
+                    radius: !root.isMinimal ? Appearance.rounding.screenRounding - Appearance.sizes.hyprlandGapsOut + 5 : Appearance.rounding.screenRounding + 5
+                    z: 1
+
+                    property bool userMoved: false
+                    anchors.centerIn: userMoved ? undefined : parent
+
+                    opacity: GlobalStates.settingsOpen ? 1 : 0
+                    scale: GlobalStates.settingsOpen ? 1 : 0.95
+
+                    Behavior on opacity {
+                        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                    }
+                    Behavior on scale {
+                        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                    }
+
+                    Keys.onTabPressed: (event) => {
+                        const count = settingsContent.pages.length;
+                        settingsContent.currentPage = (settingsContent.currentPage + 1) % count;
+                        settingsContent.showingProfile = false;
+                        event.accepted = true;
+                    }
+
+                    Keys.onBacktabPressed: (event) => {
+                        const count = settingsContent.pages.length;
+                        settingsContent.currentPage = (settingsContent.currentPage - 1 + count) % count;
+                        settingsContent.showingProfile = false;
+                        event.accepted = true;
+                    }
+
+                    Keys.onPressed: (event) => {
+                        if (event.key === Qt.Key_Escape) {
+                            panelWindow.hide();
+                            event.accepted = true;
+                            return;
+                        }
+
+                        if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
+                            const instance = GlobalStates.currentPageInstance;
+                            if (instance && instance.contentY !== undefined) {
+                                const step = 60;
+                                const delta = event.key === Qt.Key_Down ? step : -step;
+                                const maxY = Math.max(0, (instance.contentHeight ?? 0) - instance.height);
+                                instance.contentY = Math.max(0, Math.min(maxY, instance.contentY + delta));
+                            }
+                            event.accepted = true;
+                            return;
+                        }
+                    }
+
+                    Rectangle {
+                        id: dragHandle
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: 32
+                        color: "transparent"
+                        z: 2
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.SizeAllCursor
+                            drag.target: settingsWindow
+                            drag.axis: Drag.XAndYAxis
+                            onPressed: settingsWindow.userMoved = true
+                            onDoubleClicked: settingsWindow.userMoved = false
+                        }
+                    }
+
+                    SettingsContent {
+                        id: settingsContent
+                        anchors.fill: parent
+                    }
+                }
             }
         }
     }
