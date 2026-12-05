@@ -3,6 +3,7 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.common.functions
+import qs.modules.ii.sidebarRight.neumorph
 import QtQuick
 import Quickshell.Io
 import Quickshell
@@ -13,6 +14,7 @@ Scope { // Scope
     id: root
     property bool detach: false
     property bool pin: false
+    readonly property bool neumorph: Config.options.sidebar.quickToggles.style === "neumorph"
     property Component contentComponent: SidebarLeftContent {}
     property Item sidebarContent
     readonly property bool centerOnly: Config.options.bar.layouts.leftLayout.length === 0 && Config.options.bar.layouts.rightLayout.length === 0 && !Config.options.bar.vertical
@@ -252,6 +254,7 @@ Scope { // Scope
             }
             WindowGlass {
                 anchors.fill: sidebarLeftBackground
+                glassEnabled: !root.neumorph
                 cardRadius: sidebarLeftBackground.radius
                 tint: Appearance.colors.colUiBackground
             }
@@ -262,10 +265,16 @@ Scope { // Scope
                 anchors.topMargin: Appearance.sizes.hyprlandGapsOut
                 width: panelWindow.sidebarWidth - Appearance.sizes.hyprlandGapsOut - Appearance.sizes.elevationMargin
                 height: parent.height - Appearance.sizes.hyprlandGapsOut * 2
-                color: Config.options.background.widgets.glass.enable ? "transparent" : Appearance.colors.colUiBackground
+                color: root.neumorph
+                    ? NeumorphTheme.shellBg
+                    : (Config.options.background.widgets.glass.enable ? "transparent" : Appearance.colors.colUiBackground)
                 border.width: 1
-                border.color: ColorUtils.transparentize(Appearance.colors.colLayer0Border, 0.8) 
-                radius: Appearance.rounding.screenRounding - Appearance.sizes.hyprlandGapsOut + 1
+                border.color: root.neumorph
+                    ? NeumorphTheme.rimLight
+                    : ColorUtils.transparentize(Appearance.colors.colLayer0Border, 0.8)
+                radius: root.neumorph
+                    ? NeumorphTheme.radiusShell
+                    : (Appearance.rounding.screenRounding - Appearance.sizes.hyprlandGapsOut + 1)
 
                 readonly property bool animatedEntrance: panelWindow.animatedEntrance
                 readonly property bool sidebarOpen: GlobalStates.sidebarLeftOpen
@@ -332,6 +341,7 @@ Scope { // Scope
             
             WindowGlass {
                 anchors.fill: detachedSidebarBackground
+                glassEnabled: !root.neumorph
                 cardRadius: detachedSidebarBackground.radius
                 tint: Appearance.colors.colUiBackground
             }
@@ -339,7 +349,9 @@ Scope { // Scope
             Rectangle {
                 id: detachedSidebarBackground
                 anchors.fill: parent
-                color: Config.options.background.widgets.glass.enable ? "transparent" : Appearance.colors.colUiBackground
+                color: root.neumorph
+                    ? NeumorphTheme.shellBg
+                    : (Config.options.background.widgets.glass.enable ? "transparent" : Appearance.colors.colUiBackground)
 
                 Keys.onPressed: (event) => {
                     if (event.modifiers === Qt.ControlModifier) {

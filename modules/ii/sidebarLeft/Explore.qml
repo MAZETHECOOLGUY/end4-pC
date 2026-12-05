@@ -6,6 +6,7 @@ import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.common.functions
 import qs.modules.ii.sidebarLeft.explore
+import qs.modules.ii.sidebarRight.neumorph
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -18,6 +19,7 @@ Item {
     property real padding: 6
     property bool pullLoading: false
     property int pullLoadingGap: 75
+    readonly property bool neumorph: Config.options.sidebar.quickToggles.style === "neumorph"
 
     // Incremental 2-column masonry state (avoids reloading existing cards on "Load more")
     property real leftEstHeight: 0
@@ -157,13 +159,36 @@ Item {
 
                     Layout.fillWidth: true
                     implicitHeight: 34
-                    buttonRadius: Appearance.rounding.small
-                    colBackground: selected ? Appearance.colors.colPrimaryContainer : Appearance.colors.colLayer2
-                    colBackgroundHover: selected ? Appearance.colors.colPrimaryContainerHover : Appearance.colors.colLayer2Hover
-                    colRipple: selected ? Appearance.colors.colPrimaryContainerActive : Appearance.colors.colLayer2Active
+                    buttonRadius: root.neumorph ? 12 : Appearance.rounding.small
+                    colBackground: root.neumorph
+                        ? "transparent"
+                        : (selected ? Appearance.colors.colPrimaryContainer : Appearance.colors.colLayer2)
+                    colBackgroundHover: root.neumorph
+                        ? "transparent"
+                        : (selected ? Appearance.colors.colPrimaryContainerHover : Appearance.colors.colLayer2Hover)
+                    colRipple: root.neumorph
+                        ? "transparent"
+                        : (selected ? Appearance.colors.colPrimaryContainerActive : Appearance.colors.colLayer2Active)
                     onClicked: {
                         searchInput.clear()
                         ImageSearch.setProvider(modelData)
+                    }
+
+                    NeumorphSurface {
+                        visible: root.neumorph
+                        anchors.fill: parent
+                        z: -1
+                        radius: 12
+                        elevation: 2.8
+                        insetDepth: 4.0
+                        insetBlur: 8.0
+                        inset: providerBtn.selected
+                        pressed: providerBtn.down
+                        hovered: providerBtn.hovered
+                        active: providerBtn.selected
+                        surfaceColor: (providerBtn.selected || providerBtn.down)
+                            ? NeumorphTheme.surfaceInset
+                            : (providerBtn.hovered ? NeumorphTheme.surfaceHover : NeumorphTheme.surfaceRaised)
                     }
 
                     contentItem: RowLayout {
@@ -174,17 +199,17 @@ Item {
                             text: providerBtn.info.icon
                             iconSize: 16
                             fill: providerBtn.selected ? 1 : 0
-                            color: providerBtn.selected
-                                ? Appearance.colors.colOnPrimaryContainer
-                                : Appearance.colors.colOnLayer1
+                            color: root.neumorph
+                                ? (providerBtn.selected ? NeumorphTheme.accent : NeumorphTheme.textSecondary)
+                                : (providerBtn.selected ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnLayer1)
                         }
                         StyledText {
                             text: providerBtn.info.name
                             font.pixelSize: Appearance.font.pixelSize.smaller
                             font.weight: providerBtn.selected ? Font.DemiBold : Font.Normal
-                            color: providerBtn.selected
-                                ? Appearance.colors.colOnPrimaryContainer
-                                : Appearance.colors.colOnLayer1
+                            color: root.neumorph
+                                ? (providerBtn.selected ? NeumorphTheme.textPrimary : NeumorphTheme.textSecondary)
+                                : (providerBtn.selected ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnLayer1)
                             elide: Text.ElideRight
                         }
                         Rectangle {
@@ -225,9 +250,30 @@ Item {
                         implicitHeight: 28
                         implicitWidth: chipLabel.implicitWidth + 20
                         buttonRadius: Appearance.rounding.full
-                        colBackground: activeChip ? Appearance.colors.colSecondaryContainer : Appearance.colors.colLayer2
-                        colBackgroundHover: activeChip ? Appearance.colors.colSecondaryContainerHover : Appearance.colors.colLayer2Hover
-                        colRipple: Appearance.colors.colSecondaryContainerActive
+                        colBackground: root.neumorph
+                            ? "transparent"
+                            : (activeChip ? Appearance.colors.colSecondaryContainer : Appearance.colors.colLayer2)
+                        colBackgroundHover: root.neumorph
+                            ? "transparent"
+                            : (activeChip ? Appearance.colors.colSecondaryContainerHover : Appearance.colors.colLayer2Hover)
+                        colRipple: root.neumorph ? "transparent" : Appearance.colors.colSecondaryContainerActive
+
+                        NeumorphSurface {
+                            visible: root.neumorph
+                            anchors.fill: parent
+                            z: -1
+                            radius: 14
+                            elevation: 2.2
+                            insetDepth: 3.5
+                            insetBlur: 7.0
+                            inset: chipBtn.activeChip
+                            pressed: chipBtn.down
+                            hovered: chipBtn.hovered
+                            active: chipBtn.activeChip
+                            surfaceColor: (chipBtn.activeChip || chipBtn.down)
+                                ? NeumorphTheme.surfaceInset
+                                : (chipBtn.hovered ? NeumorphTheme.surfaceHover : NeumorphTheme.surfaceRaised)
+                        }
 
                         onClicked: {
                             const isDefault = (modelData === "hot" || modelData === "curated" || modelData === "trending")
@@ -240,9 +286,9 @@ Item {
                             anchors.centerIn: parent
                             text: modelData
                             font.pixelSize: Appearance.font.pixelSize.smaller
-                            color: chipBtn.activeChip
-                                ? Appearance.colors.colOnSecondaryContainer
-                                : Appearance.colors.colOnLayer1
+                            color: root.neumorph
+                                ? (chipBtn.activeChip ? NeumorphTheme.accent : NeumorphTheme.textSecondary)
+                                : (chipBtn.activeChip ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer1)
                         }
                     }
                 }
@@ -608,9 +654,19 @@ Item {
         Rectangle {
             id: searchContainer
             Layout.fillWidth: true
-            radius: Appearance.rounding.normal - 2
-            color: Appearance.colors.colLayer2
+            radius: root.neumorph ? NeumorphTheme.radiusTile : (Appearance.rounding.normal - 2)
+            color: root.neumorph ? "transparent" : Appearance.colors.colLayer2
             implicitHeight: searchLayout.implicitHeight + 10
+
+            NeumorphSurface {
+                visible: root.neumorph
+                anchors.fill: parent
+                radius: searchContainer.radius
+                inset: true
+                insetDepth: 4.5
+                insetBlur: 9.0
+                surfaceColor: NeumorphTheme.surfaceInsetDeep
+            }
 
             ColumnLayout {
                 id: searchLayout

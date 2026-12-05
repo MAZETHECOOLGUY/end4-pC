@@ -5,6 +5,7 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.common.functions
+import qs.modules.ii.sidebarRight.neumorph
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -18,6 +19,7 @@ Item {
     property string feedTab: "received" // "received" | "shared"
     property string toastText: ""
     property bool toastVisible: false
+    readonly property bool neumorph: Config.options.sidebar.quickToggles.style === "neumorph"
 
     function iconForFile(name, mime) {
         const m = (mime || "").toLowerCase()
@@ -60,10 +62,22 @@ Item {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: serverCol.implicitHeight + 22
-            radius: Appearance.rounding.normal
-            color: Appearance.colors.colLayer2
-            border.width: 1
+            radius: root.neumorph ? NeumorphTheme.radiusTile : Appearance.rounding.normal
+            color: root.neumorph ? "transparent" : Appearance.colors.colLayer2
+            border.width: root.neumorph ? 0 : 1
             border.color: DropService.running ? Appearance.colors.colPrimary : Appearance.colors.colLayer0Border
+
+            NeumorphSurface {
+                visible: root.neumorph
+                anchors.fill: parent
+                radius: NeumorphTheme.radiusTile
+                elevation: 4.0
+                insetDepth: 5.0
+                insetBlur: 10.0
+                inset: DropService.running
+                active: DropService.running
+                surfaceColor: DropService.running ? NeumorphTheme.surfaceInset : NeumorphTheme.surfaceRaised
+            }
 
             ColumnLayout {
                 id: serverCol

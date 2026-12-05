@@ -430,6 +430,11 @@ ContentPage {
                                 displayName: Translation.tr("Android"),
                                 icon: "action_key",
                                 value: "android"
+                            },
+                            {
+                                displayName: Translation.tr("Neumorph"),
+                                icon: "blur_on",
+                                value: "neumorph"
                             }
                         ]
                     }

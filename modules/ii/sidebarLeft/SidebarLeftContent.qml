@@ -1,6 +1,7 @@
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
+import qs.modules.ii.sidebarRight.neumorph
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -31,6 +32,7 @@ Item {
     property bool restored: false
     property int direction: 1
     readonly property bool glassPage: ["toolbox", "sports", "drop", "explore", "translator"].includes(root.currentKey)
+    readonly property bool neumorph: Config.options.sidebar.quickToggles.style === "neumorph"
 
     function goTo(key) {
         if (root.pageKeys.indexOf(key) < 0) key = "home"
@@ -85,20 +87,54 @@ Item {
             visible: root.currentKey !== "home"
             spacing: 8
 
-            RippleButton {
+            // Back button (Neumorph tactile pill or default RippleButton)
+            Item {
                 implicitWidth: 40
                 implicitHeight: 40
-                buttonRadius: Appearance.rounding.full
-                colBackground: Appearance.colors.colSecondaryContainer
-                colBackgroundHover: Appearance.colors.colSecondaryContainerHover
-                colRipple: Appearance.colors.colSecondaryContainerActive
-                onClicked: root.goTo("home")
-                contentItem: MaterialSymbol {
-                    anchors.centerIn: parent
-                    horizontalAlignment: Text.AlignHCenter
-                    text: "arrow_back"
-                    iconSize: Appearance.font.pixelSize.larger
-                    color: Appearance.colors.colOnSecondaryContainer
+
+                NeumorphSurface {
+                    visible: root.neumorph
+                    anchors.fill: parent
+                    radius: 20
+                    elevation: 3.5
+                    pressed: backNeuMa.pressed
+                    hovered: backNeuMa.containsMouse
+                    surfaceColor: backNeuMa.pressed
+                        ? NeumorphTheme.surfaceInset
+                        : (backNeuMa.containsMouse ? NeumorphTheme.surfaceHover : NeumorphTheme.surfaceRaised)
+
+                    MaterialSymbol {
+                        anchors.centerIn: parent
+                        horizontalAlignment: Text.AlignHCenter
+                        text: "arrow_back"
+                        iconSize: Appearance.font.pixelSize.larger
+                        color: NeumorphTheme.accent
+                    }
+
+                    MouseArea {
+                        id: backNeuMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.goTo("home")
+                    }
+                }
+
+                RippleButton {
+                    visible: !root.neumorph
+                    anchors.fill: parent
+                    buttonRadius: Appearance.rounding.full
+                    colBackground: Appearance.colors.colSecondaryContainer
+                    colBackgroundHover: Appearance.colors.colSecondaryContainerHover
+                    colRipple: Appearance.colors.colSecondaryContainerActive
+                    onClicked: root.goTo("home")
+                    contentItem: MaterialSymbol {
+                        anchors.centerIn: parent
+                        horizontalAlignment: Text.AlignHCenter
+                        text: "arrow_back"
+                        iconSize: Appearance.font.pixelSize.larger
+                        color: Appearance.colors.colOnSecondaryContainer
+                    }
                 }
             }
 
@@ -106,7 +142,7 @@ Item {
                 text: root.currentPage?.icon ?? ""
                 fill: 1
                 iconSize: Appearance.font.pixelSize.huge
-                color: Appearance.colors.colPrimary
+                color: root.neumorph ? NeumorphTheme.accent : Appearance.colors.colPrimary
             }
 
             StyledText {
@@ -114,42 +150,95 @@ Item {
                 text: root.currentPage?.name ?? ""
                 font.pixelSize: Appearance.font.pixelSize.larger
                 font.weight: Font.DemiBold
-                color: Appearance.colors.colOnLayer0
+                color: root.neumorph ? NeumorphTheme.textPrimary : Appearance.colors.colOnLayer0
                 elide: Text.ElideRight
             }
 
             Repeater {
                 model: root.featurePages.filter(page => page.key !== root.currentKey)
-                delegate: RippleButton {
+                delegate: Item {
+                    id: quickNavItem
                     required property var modelData
                     implicitWidth: 36
                     implicitHeight: 36
-                    buttonRadius: Appearance.rounding.full
-                    onClicked: root.goTo(modelData.key)
-                    contentItem: MaterialSymbol {
-                        anchors.centerIn: parent
-                        horizontalAlignment: Text.AlignHCenter
-                        text: modelData.icon
-                        iconSize: Appearance.font.pixelSize.larger
-                        color: Appearance.colors.colSubtext
+
+                    NeumorphSurface {
+                        visible: root.neumorph
+                        anchors.fill: parent
+                        radius: 18
+                        elevation: 3.0
+                        pressed: quickNeuMa.pressed
+                        hovered: quickNeuMa.containsMouse
+                        surfaceColor: quickNeuMa.pressed
+                            ? NeumorphTheme.surfaceInset
+                            : (quickNeuMa.containsMouse ? NeumorphTheme.surfaceHover : NeumorphTheme.surfaceRaised)
+
+                        MaterialSymbol {
+                            anchors.centerIn: parent
+                            horizontalAlignment: Text.AlignHCenter
+                            text: quickNavItem.modelData.icon
+                            iconSize: Appearance.font.pixelSize.larger
+                            color: quickNeuMa.containsMouse ? NeumorphTheme.accent : NeumorphTheme.textSecondary
+                        }
+
+                        MouseArea {
+                            id: quickNeuMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.goTo(quickNavItem.modelData.key)
+                        }
+                        StyledToolTip {
+                            text: quickNavItem.modelData.name
+                            extraVisibleCondition: quickNeuMa.containsMouse
+                        }
                     }
-                    StyledToolTip { text: modelData.name }
+
+                    RippleButton {
+                        visible: !root.neumorph
+                        anchors.fill: parent
+                        buttonRadius: Appearance.rounding.full
+                        onClicked: root.goTo(quickNavItem.modelData.key)
+                        contentItem: MaterialSymbol {
+                            anchors.centerIn: parent
+                            horizontalAlignment: Text.AlignHCenter
+                            text: quickNavItem.modelData.icon
+                            iconSize: Appearance.font.pixelSize.larger
+                            color: Appearance.colors.colSubtext
+                        }
+                        StyledToolTip { text: quickNavItem.modelData.name }
+                    }
                 }
             }
         }
 
-        ClippingRectangle {
-            id: pagesBox
+        Item {
+            id: pagesContainer
             Layout.fillWidth: true
             Layout.fillHeight: true
-            radius: Appearance.rounding.normal
-            color: root.glassPage && Config.options.background.widgets.glass.enable ? "transparent" : Appearance.colors.colLayer1
 
-            WindowGlass {
+            // Raised neumorphic surface card for sub-pages (home cards float directly on shell)
+            NeumorphSurface {
                 anchors.fill: parent
-                glassEnabled: root.currentKey === "sports" || root.currentKey === "drop" || root.currentKey === "explore" || root.currentKey === "translator" || root.currentKey === "toolbox"
-                cardRadius: pagesBox.radius
+                visible: root.neumorph && root.currentKey !== "home"
+                radius: NeumorphTheme.radiusCard
+                elevation: 4.5
+                surfaceColor: NeumorphTheme.surface
             }
+
+            ClippingRectangle {
+                id: pagesBox
+                anchors.fill: parent
+                radius: root.neumorph ? NeumorphTheme.radiusCard : Appearance.rounding.normal
+                color: root.neumorph
+                    ? "transparent"
+                    : (root.glassPage && Config.options.background.widgets.glass.enable ? "transparent" : Appearance.colors.colLayer1)
+
+                WindowGlass {
+                    anchors.fill: parent
+                    glassEnabled: !root.neumorph && (root.currentKey === "sports" || root.currentKey === "drop" || root.currentKey === "explore" || root.currentKey === "translator" || root.currentKey === "toolbox")
+                    cardRadius: pagesBox.radius
+                }
 
             Item { // Content pages
                 id: pageStack
@@ -209,6 +298,7 @@ Item {
                 PageSlot { pageKey: "toolbox"; enabledPage: root.toolboxEnabled; page: toolbox }
                 PageSlot { pageKey: "sports"; enabledPage: root.footballEnabled; page: football }
                 PageSlot { pageKey: "explore"; enabledPage: root.exploreEnabled; page: explore }
+            }
             }
         }
 

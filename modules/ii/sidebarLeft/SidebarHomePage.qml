@@ -7,9 +7,12 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.common.functions
+import qs.modules.ii.sidebarRight.neumorph
 
 Item {
     id: root
+
+    readonly property bool neumorph: Config.options.sidebar.quickToggles.style === "neumorph"
 
     required property var pages
     property bool active: true
@@ -87,10 +90,19 @@ Item {
                 travelX: 300
                 travelY: -120
 
+                // Raised neumorphic clay backdrop when Neumorph style is active
+                NeumorphSurface {
+                    visible: root.neumorph
+                    anchors.fill: parent
+                    radius: NeumorphTheme.radiusCard
+                    elevation: 5.5
+                    surfaceColor: NeumorphTheme.surface
+                }
+
                 ClippingRectangle {
                     anchors.fill: parent
-                    radius: Appearance.rounding.large
-                    color: Appearance.colors.colPrimaryContainer
+                    radius: root.neumorph ? NeumorphTheme.radiusCard : Appearance.rounding.large
+                    color: root.neumorph ? "transparent" : Appearance.colors.colPrimaryContainer
 
                     Item {
                         anchors.fill: parent
@@ -99,7 +111,9 @@ Item {
                             id: sunShape
                             shape: MaterialShape.Shape.Sunny
                             implicitSize: 190
-                            color: Appearance.colors.colPrimary
+                            color: root.neumorph
+                                ? ColorUtils.transparentize(NeumorphTheme.accent, NeumorphTheme.isDark ? 0.84 : 0.78)
+                                : Appearance.colors.colPrimary
                             anchors.right: parent.right
                             anchors.rightMargin: -sunShape.implicitSize * 0.3
                             anchors.top: parent.top
@@ -116,12 +130,12 @@ Item {
                                 text: Qt.locale().toString(DateTime.clock.date, "dddd MMMM d")
                                 font.pixelSize: Appearance.font.pixelSize.normal
                                 font.weight: Font.Medium
-                                color: Appearance.colors.colPrimary
+                                color: root.neumorph ? NeumorphTheme.accent : Appearance.colors.colPrimary
                             }
 
                             StyledText {
                                 text: DateTime.use12HourFormat ? DateTime.time.replace(/\s*[ap]\.?\s?m\.?\s*$/i, "") : DateTime.time
-                                color: Appearance.colors.colOnPrimaryContainer
+                                color: root.neumorph ? NeumorphTheme.textPrimary : Appearance.colors.colOnPrimaryContainer
                                 font {
                                     pixelSize: 56
                                     weight: Config.options.background.widgets.clock.digital.font.weight
@@ -139,7 +153,7 @@ Item {
                                 text: Qt.locale().toString(DateTime.clock.date, "AP")
                                 font.pixelSize: Appearance.font.pixelSize.normal
                                 font.weight: Font.Medium
-                                color: Appearance.colors.colPrimary
+                                color: root.neumorph ? NeumorphTheme.accent : Appearance.colors.colPrimary
                             }
                         }
 
@@ -153,14 +167,14 @@ Item {
                                 text: Weather.data.city
                                 font.pixelSize: Appearance.font.pixelSize.normal
                                 font.weight: Font.DemiBold
-                                color: Appearance.colors.colOnPrimaryContainer
+                                color: root.neumorph ? NeumorphTheme.textPrimary : Appearance.colors.colOnPrimaryContainer
                             }
 
                             StyledText {
                                 text: [Weather.data.temp, Weather.data.description].filter(part => part && part.length > 0).join(" · ")
                                 font.pixelSize: Appearance.font.pixelSize.small
-                                color: Appearance.colors.colOnPrimaryContainer
-                                opacity: 0.7
+                                color: root.neumorph ? NeumorphTheme.textSecondary : Appearance.colors.colOnPrimaryContainer
+                                opacity: root.neumorph ? 1.0 : 0.7
                             }
                         }
                     }

@@ -5,6 +5,7 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.ii.sidebarLeft.toolbox
+import qs.modules.ii.sidebarRight.neumorph
 import QtQuick
 import QtQuick.Layouts
 
@@ -14,6 +15,7 @@ Item {
     property real padding: 6
     property string toastText: ""
     property bool toastVisible: false
+    readonly property bool neumorph: Config.options.sidebar.quickToggles.style === "neumorph"
 
     readonly property string activeTab: {
         const t = Persistent.states.toolbox.tab
@@ -79,11 +81,34 @@ Item {
 
                     Layout.fillWidth: true
                     implicitHeight: 36
-                    buttonRadius: Appearance.rounding.small
-                    colBackground: selected ? Appearance.colors.colPrimaryContainer : Appearance.colors.colLayer2
-                    colBackgroundHover: selected ? Appearance.colors.colPrimaryContainerHover : Appearance.colors.colLayer2Hover
-                    colRipple: selected ? Appearance.colors.colPrimaryContainerActive : Appearance.colors.colLayer2Active
+                    buttonRadius: root.neumorph ? 12 : Appearance.rounding.small
+                    colBackground: root.neumorph
+                        ? "transparent"
+                        : (selected ? Appearance.colors.colPrimaryContainer : Appearance.colors.colLayer2)
+                    colBackgroundHover: root.neumorph
+                        ? "transparent"
+                        : (selected ? Appearance.colors.colPrimaryContainerHover : Appearance.colors.colLayer2Hover)
+                    colRipple: root.neumorph
+                        ? "transparent"
+                        : (selected ? Appearance.colors.colPrimaryContainerActive : Appearance.colors.colLayer2Active)
                     onClicked: root.selectTab(modelData.key)
+
+                    NeumorphSurface {
+                        visible: root.neumorph
+                        anchors.fill: parent
+                        z: -1
+                        radius: 12
+                        elevation: 2.8
+                        insetDepth: 4.0
+                        insetBlur: 8.0
+                        inset: tabBtn.selected
+                        pressed: tabBtn.down
+                        hovered: tabBtn.hovered
+                        active: tabBtn.selected
+                        surfaceColor: (tabBtn.selected || tabBtn.down)
+                            ? NeumorphTheme.surfaceInset
+                            : (tabBtn.hovered ? NeumorphTheme.surfaceHover : NeumorphTheme.surfaceRaised)
+                    }
 
                     contentItem: RowLayout {
                         anchors.centerIn: parent
@@ -93,17 +118,17 @@ Item {
                             text: tabBtn.modelData.icon
                             iconSize: 18
                             fill: tabBtn.selected ? 1 : 0
-                            color: tabBtn.selected
-                                ? Appearance.colors.colOnPrimaryContainer
-                                : Appearance.colors.colOnLayer1
+                            color: root.neumorph
+                                ? (tabBtn.selected ? NeumorphTheme.accent : NeumorphTheme.textSecondary)
+                                : (tabBtn.selected ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnLayer1)
                         }
                         StyledText {
                             text: tabBtn.modelData.label
                             font.pixelSize: Appearance.font.pixelSize.small
                             font.weight: tabBtn.selected ? Font.DemiBold : Font.Normal
-                            color: tabBtn.selected
-                                ? Appearance.colors.colOnPrimaryContainer
-                                : Appearance.colors.colOnLayer1
+                            color: root.neumorph
+                                ? (tabBtn.selected ? NeumorphTheme.textPrimary : NeumorphTheme.textSecondary)
+                                : (tabBtn.selected ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnLayer1)
                         }
                     }
                 }

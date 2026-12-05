@@ -1,6 +1,7 @@
 import qs
 import qs.services
 import qs.modules.common
+import qs.modules.ii.sidebarRight.neumorph
 import QtQuick
 import Quickshell.Io
 import Quickshell
@@ -177,7 +178,19 @@ Scope {
                         }
                     }
 
-                    sourceComponent: SidebarRightContent {}
+                    sourceComponent: Config.options.sidebar.quickToggles.style === "neumorph"
+                        ? neumorphSidebarComponent
+                        : defaultSidebarComponent
+                }
+
+                Component {
+                    id: defaultSidebarComponent
+                    SidebarRightContent {}
+                }
+
+                Component {
+                    id: neumorphSidebarComponent
+                    NeumorphSidebarContent {}
                 }
             }
         }
