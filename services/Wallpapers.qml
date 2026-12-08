@@ -284,7 +284,9 @@ Singleton {
             if (it.filePath) paths.push(it.filePath);
         }
         const cleanDir = getCleanDirPath(folderModel.folder);
-        root.orderMap[cleanDir] = list;
+        const existingOrder = root.orderMap[cleanDir] || [];
+        const visibleSet = new Set(list);
+        root.orderMap[cleanDir] = list.concat(existingOrder.filter(name => !visibleSet.has(name)));
         root.wallpapers = paths;
         root.saveCustomOrder();
     }
@@ -456,7 +458,7 @@ Singleton {
     function applyFilter() {
         const baseItems = root.liveOnly
             ? root.allItems.filter(item => !item.fileIsDir && Images.isValidVideoByName(item.fileName))
-            : root.allItems;
+            : root.allItems.filter(item => !item.fileIsDir && Images.isValidImageByName(item.fileName));
         const tokens = root.normalizeText(root.searchQuery).split(/\s+/).filter(token => token.length > 0);
         let sorted;
         if (tokens.length > 0) {

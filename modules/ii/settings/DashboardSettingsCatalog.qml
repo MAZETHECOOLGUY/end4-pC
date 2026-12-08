@@ -198,7 +198,6 @@ QtObject {
         "interface:Border color": { type: "select", get: () => Config.options.settings.borderColor, set: v => { Config.options.settings.borderColor = v; }, get options() { return ["primary", "secondary", "tertiary", "primaryContainer", "secondaryContainer", "tertiaryContainer", "layer0Border"].map(name => ({ value: name, color: Appearance.getColorFromName(name) })); } },
         "interface:Floating image source": { type: "text", get: () => Config.options.overlay.floatingImage.imageSource, set: v => { Config.options.overlay.floatingImage.imageSource = v; } },
         "interface:Crosshair code": { type: "text", get: () => Config.options.crosshair.code, set: v => { Config.options.crosshair.code = v; } },
-        "interface:Custom wallpaper folder": { type: "text", get: () => Config.options.wallpaperSelector.userPath ?? "", set: v => { Config.options.wallpaperSelector.userPath = v; } },
         "interface:Live wallpaper folder": { type: "text", get: () => Config.options.wallpaperSelector.liveWallpapersPath ?? "", set: v => { Config.options.wallpaperSelector.liveWallpapersPath = v; } },
         "services:Video recording path": { type: "text", get: () => Config.options.screenRecord.savePath, set: v => { Config.options.screenRecord.savePath = v; } },
         "services:Screenshot path": { type: "text", get: () => Config.options.screenSnip.savePath, set: v => { Config.options.screenSnip.savePath = v; } },
@@ -463,13 +462,11 @@ QtObject {
         {
             page: Translation.tr("Interface"), title: Translation.tr("Wallpaper selector"), icon: "wallpaper", cards: [
                 { type: "toggle", key: "interface:Use system file picker", title: Translation.tr("System file picker"), icon: "ad" },
-                { type: "toggle", key: "interface:Show home directory in quick access", title: Translation.tr("Home in quick access"), icon: "home" },
                 { type: "toggle", key: "interface:Close after selection", title: Translation.tr("Close after selection"), icon: "done" },
                 { type: "toggle", key: "interface:Show blur background", title: Translation.tr("Blur background"), icon: "blur_on" },
                 { type: "toggle", key: "interface:Always show search bar", title: Translation.tr("Search bar"), icon: "search" },
                 { type: "spin", key: "interface:Columns in grid view", title: Translation.tr("Grid columns"), icon: "grid_view" },
                 { type: "spin", key: "interface:Wallpaper change interval (min)", title: Translation.tr("Change interval (min)"), icon: "timer" },
-                { type: "text", key: "interface:Custom wallpaper folder", title: Translation.tr("Custom wallpaper folder"), icon: "folder", w: 2 },
                 { type: "text", key: "interface:Live wallpaper folder", title: Translation.tr("Live wallpaper folder"), icon: "video_template", w: 2 }
             ]
         },

@@ -24,7 +24,6 @@ MouseArea {
     property Item activeFilterField: null
 
     property var quickDirs: [
-        { icon: "home",       name: "Home   ",       path: `${Directories.home}`,                alwaysVisible: Config.options.wallpaperSelector.showHomePath, liveOnly: false },
         { icon: "wallpaper",  name: "Wallpapers   ", path: `${Directories.pictures}/Wallpapers`, alwaysVisible: true, liveOnly: false },
         {
             icon: "movie",
@@ -34,17 +33,6 @@ MouseArea {
                 : `${Directories.pictures}/Wallpapers`,
             alwaysVisible: true,
             liveOnly: true
-        },
-        { icon: "imagesmode", name: "Homework   ",   path: `${Directories.pictures}/homework`,   alwaysVisible: Config.options.policies.weeb, liveOnly: false },
-        { icon: "casino",     name: "Random   ",     path: `${Directories.pictures}/Random`,     alwaysVisible: true, liveOnly: false },
-        { 
-            icon: "image",     
-            name: Config.options.wallpaperSelector.userPath?.trim().length > 0 
-                ? Config.options.wallpaperSelector.userPath.split("/").filter(s => s.length > 0).pop() + "   "
-                : "Custom   ",
-            path: Config.options.wallpaperSelector.userPath, 
-            alwaysVisible: Config.options.wallpaperSelector.userPath?.trim().length > 0,
-            liveOnly: false
         }
     ]
 
