@@ -75,15 +75,6 @@ handle_kde_material_you_colors() {
 }
 
 pre_process() {
-    local mode_flag="$1"
-    if [[ "$mode_flag" == "dark" ]]; then
-        gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
-        gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark'
-    elif [[ "$mode_flag" == "light" ]]; then
-        gsettings set org.gnome.desktop.interface color-scheme 'prefer-light'
-        gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3'
-    fi
-
     if [ ! -d "$CACHE_DIR"/user/generated ]; then
         mkdir -p "$CACHE_DIR"/user/generated
     fi
@@ -114,7 +105,6 @@ post_process() {
     fi
 
     handle_kde_material_you_colors &
-    "$SCRIPT_DIR/code/material-code-set-color.sh" &
 }
 
 apply_named_scheme() {
@@ -135,7 +125,6 @@ apply_named_scheme() {
     "$SCRIPT_DIR"/applycolor.sh
     update_icon_scheme "$mode_flag"
     apply_named_qt &
-    "$SCRIPT_DIR/code/material-code-set-color.sh" &
 }
 
 apply_named_qt() {
@@ -214,6 +203,26 @@ is_video() {
     [[ "$extension" == "mp4" || "$extension" == "webm" || "$extension" == "mkv" || "$extension" == "avi" || "$extension" == "mov" ]] && return 0 || return 1
 }
 
+extract_video_thumbnail() {
+    local video="$1"
+    local out="$2"
+    local seek="0"
+    if command -v ffprobe &>/dev/null; then
+        local dur
+        dur=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$video" 2>/dev/null || true)
+        if [[ "$dur" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+            seek=$(awk -v d="$dur" 'BEGIN { if (d > 1.0) printf "%.2f", d * 0.35; else print "0" }')
+        fi
+    fi
+    rm -f "$out"
+    if [[ "$seek" != "0" ]]; then
+        ffmpeg -y -ss "$seek" -i "$video" -vframes 1 "$out" 2>/dev/null || true
+    fi
+    if [[ ! -s "$out" ]]; then
+        ffmpeg -y -i "$video" -vframes 1 "$out" 2>/dev/null || true
+    fi
+}
+
 kill_existing_mpvpaper() {
     pkill -x -9 mpvpaper || true
 }
@@ -285,10 +294,11 @@ switch() {
     cursorposy=$(bc <<< "scale=0; ($cursorposy - $screeny) * $scale / 1")
     cursorposy_inverted=$((screensizey - cursorposy))
 
-    matugen_args=(--source-color-index 0)
+    matugen_args=()
+    local color_source_image=""
 
     if [[ "$color_flag" == "1" ]]; then
-        matugen_args+=(color hex "$color")
+        matugen_args=(color hex "$color")
         generate_colors_material_args=(--color "$color")
     else
         if [[ -z "$imgpath" ]]; then
@@ -352,14 +362,15 @@ switch() {
             fi
 
             thumbnail="$THUMBNAIL_DIR/$(basename "$imgpath").jpg"
-            ffmpeg -y -i "$imgpath" -vframes 1 "$thumbnail" 2>/dev/null
+            extract_video_thumbnail "$imgpath" "$thumbnail"
 
             if [[ -z "$colors_only_flag" ]]; then
                 set_thumbnail_path "$thumbnail"
             fi
 
-            if [ -f "$thumbnail" ]; then
-                matugen_args+=(image "$thumbnail")
+            if [ -s "$thumbnail" ]; then
+                color_source_image="$thumbnail"
+                matugen_args=(image --prefer saturation "$thumbnail")
                 generate_colors_material_args=(--path "$thumbnail")
                 if [[ -z "$colors_only_flag" ]]; then
                     create_restore_script "$video_path"
@@ -372,12 +383,35 @@ switch() {
                 exit 1
             fi
         else
-            matugen_args+=(image "$imgpath")
+            color_source_image="$imgpath"
+            matugen_args=(image --prefer saturation "$imgpath")
             generate_colors_material_args=(--path "$imgpath")
             if [[ -z "$colors_only_flag" ]]; then
                 set_wallpaper_path "$imgpath"
                 remove_restore
             fi
+        fi
+    fi
+
+    if [[ "$type_flag" == "auto" ]]; then
+        if [[ -n "$color_source_image" && -f "$color_source_image" ]]; then
+            detected_type="$(detect_scheme_type_from_image "$color_source_image")"
+            valid_detected=0
+            for t in "${allowed_types[@]}"; do
+                if [[ "$detected_type" == "$t" && "$detected_type" != "auto" ]]; then
+                    valid_detected=1
+                    break
+                fi
+            done
+            if [[ $valid_detected -eq 1 ]]; then
+                type_flag="$detected_type"
+            else
+                echo "[switchwall] Warning: Could not auto-detect a valid scheme, defaulting to 'scheme-tonal-spot'" >&2
+                type_flag="scheme-tonal-spot"
+            fi
+        else
+            echo "[switchwall] Warning: No image to auto-detect scheme from, defaulting to 'scheme-tonal-spot'" >&2
+            type_flag="scheme-tonal-spot"
         fi
     fi
 
@@ -427,7 +461,7 @@ switch() {
 
     colors_json_path="$STATE_DIR/user/generated/colors.json"
     if [[ -n "$named_scheme" && -z "$colors_lock_flag" ]]; then
-        apply_named_scheme "$mode_flag" "$imgpath"
+        apply_named_scheme "$mode_flag" "${color_source_image:-$imgpath}"
         return
     fi
 
@@ -450,6 +484,27 @@ switch() {
     fi
 
     matugen "${matugen_args[@]}"
+
+    if [[ "$color_flag" != "1" && -f "$STATE_DIR/user/generated/color.txt" ]]; then
+        local matugen_source_color
+        matugen_source_color="$(tr -d '\n' < "$STATE_DIR/user/generated/color.txt" 2>/dev/null || true)"
+        if [[ "$matugen_source_color" =~ ^#[A-Fa-f0-9]{6}$ ]]; then
+            local -a synced_args=(--color "$matugen_source_color")
+            local skip_next=0 arg
+            for arg in "${generate_colors_material_args[@]}"; do
+                if (( skip_next )); then
+                    skip_next=0
+                    continue
+                fi
+                if [[ "$arg" == "--path" ]]; then
+                    skip_next=1
+                    continue
+                fi
+                synced_args+=("$arg")
+            done
+            generate_colors_material_args=("${synced_args[@]}")
+        fi
+    fi
 
     if [[ -n "$colors_lock_flag" ]]; then
         if [[ -f "$colors_json_path" ]]; then
@@ -660,28 +715,7 @@ main() {
         color=""
     fi
 
-    if [[ "$type_flag" == "auto" ]]; then
-        if [[ -n "$imgpath" && -f "$imgpath" ]]; then
-            detected_type="$(detect_scheme_type_from_image "$imgpath")"
-            valid_detected=0
-            for t in "${allowed_types[@]}"; do
-                if [[ "$detected_type" == "$t" && "$detected_type" != "auto" ]]; then
-                    valid_detected=1
-                    break
-                fi
-            done
-            if [[ $valid_detected -eq 1 ]]; then
-                type_flag="$detected_type"
-            else
-                echo "[switchwall] Warning: Could not auto-detect a valid scheme, defaulting to 'scheme-tonal-spot'" >&2
-                type_flag="scheme-tonal-spot"
-            fi
-        else
-            echo "[switchwall] Warning: No image to auto-detect scheme from, defaulting to 'scheme-tonal-spot'" >&2
-            type_flag="scheme-tonal-spot"
-        fi
-    fi
-
+    local orig_imgpath="$imgpath"
     if [[ "$mode_flag" == "dark" || "$mode_flag" == "light" ]]; then
         local imgdir="$(dirname "$imgpath")"
         local imgbase="$(basename "$imgpath")"
@@ -699,6 +733,10 @@ main() {
         elif [[ -f "$new_stripped_imgpath" ]]; then
             imgpath="$new_stripped_imgpath"
         fi
+    fi
+
+    if [[ -n "$noswitch_flag" && ( -n "$explicit_image" || "$imgpath" == "$orig_imgpath" ) ]]; then
+        colors_only_flag="1"
     fi
 
     switch "$imgpath" "$mode_flag" "$type_flag" "$color_flag" "$color" "$colors_only_flag" "$colors_lock_flag"
